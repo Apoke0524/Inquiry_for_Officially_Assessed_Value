@@ -72,9 +72,7 @@ p,footer,.under,.bottom,.controls,.pager{color:var(--muted)}
 .alertActions{gap:18px;flex-wrap:wrap;font-size:15px}
 .alertActions .secondary{min-height:40px;padding:8px 16px;font-size:16px}
 .alertActions:has(#alertToggle[hidden]){display:none}
-.examples{padding:22px 32px 20px;margin-top:20px}
-.examples p{font-size:15px;margin-top:14px}
-.sampleLinks{display:flex;gap:19px}
+.sampleLinks{display:flex;flex-wrap:wrap;gap:19px}
 .copyLot{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--green);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8bafa2;user-select:text}
 .copyInfo{background:#eff7ee;color:var(--green);padding:10px 15px;border-radius:8px;margin-top:12px}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:16px}
@@ -149,7 +147,7 @@ dialog li{margin-block:6px}
 .close{font-size:28px;line-height:1;width:36px;height:36px;border-radius:50%;background:#eef4ef}
 @media(max-width:850px){
   .landscape{width:39%;bottom:22px}
-  .toolbar,.workspace,.examples,.alerts{padding-inline:22px}
+  .toolbar,.workspace,.alerts{padding-inline:22px}
   .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fields.single{grid-template-columns:1fr 1.35fr 1fr}
   .tabs{gap:16px}
@@ -173,13 +171,12 @@ dialog li{margin-block:6px}
   #verify{padding:15px 10px 8px}
   .verifyRow{gap:8px}
   #verify .primary{padding-inline:12px}
-  .workspace,.examples,.alerts{padding:17px 16px}
+  .workspace,.alerts{padding:17px 16px}
   .alertInfo{flex-basis:100%}
   .alertActions{width:100%;justify-content:flex-end}
   .under,footer{flex-direction:column;gap:12px;align-items:center;text-align:center;font-size:14px}
   #drop h2,h2{font-size:18px}
-  #drop p,.examples .link,.examples p{font-size:14px}
-  .examples .split{gap:5px}
+  #drop p,.sampleLinks .link{font-size:14px}
   .sampleLinks{gap:12px}
   .sampleLinks .link{gap:3px}
   .sampleLinks .icon{height:17px;width:17px}
@@ -194,10 +191,6 @@ dialog li{margin-block:6px}
   #queueFiles button,#queueClear{min-height:40px}
   .split{gap:10px}
   .tablewrap table{min-width:600px}
-  #examples table{min-width:0;font-size:14px}
-  #examples tr>:last-child{display:none}
-  #examples th,#examples td{padding:10px 5px;text-align:center;font-size:14px}
-  #examples td:nth-child(3){max-width:6em}
   #matches table,#matches tbody,#matches td{display:block;min-width:0;max-width:none}
   #matches thead{display:none}
   #matches tr{display:grid;grid-template-columns:repeat(3,1fr);font-size:15px}

@@ -174,16 +174,15 @@
       </div>
     </div>
   </section>
-  <section id="example" class="card examples">
-    <div class="split"><h2>清單填寫範例</h2><div class="sampleLinks"><button id="template" class="link"><svg class="icon"><use href="#i-down"/></svg>Excel 範例</button><button id="csvTemplate" class="link"><svg class="icon"><use href="#i-down"/></svg>CSV 範例</button></div></div>
-    <div class="tablewrap" id="examples"></div>
-    <p>地號 879 會轉為 0879-0000。Excel 地號欄請設為「文字」，避免轉成日期。地段若有小段，請填完整名稱或另列小段。</p>
-  </section>
   <footer><span id="sourceNote">查詢前請確認來源與基期。</span><div class="footLinks"><!-- print-ocr --><button class="link" id="sources">資料來源與限制</button></div></footer>
 </main>
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="split"><h2 id="guideHeading">使用說明與資料來源</h2><button class="close" aria-label="關閉">×</button></div>
   <h3>如何查詢</h3>
+  <div class="sampleLinks">
+    <button id="template" class="link"><svg class="icon"><use href="#i-down"/></svg>Excel 範例</button>
+    <button id="csvTemplate" class="link"><svg class="icon"><use href="#i-down"/></svg>CSV 範例</button>
+  </div>
   <ol><li>查目前的金額，請選「縣府直查 · 當期」。查特定年度可選縣府歷年查詢，或直接使用該年度的公告檔。</li>
   <li>匯入一般 .xlsx 或 .csv 清單，選擇工作表與標題列，確認鄉鎮市、地段和地號欄。若沒有縣市欄，整份清單按屏東縣處理。含有其他縣市時，務必指定縣市欄。</li>
   <li>段碼依鄉鎮市和段名自動查找。母號、子號各補足四碼，沒有子號時會帶入 0000。可以把 427-13 填在同一格，或分欄輸入母號 427、子號 13，查詢地號都是 0427-0013。</li>

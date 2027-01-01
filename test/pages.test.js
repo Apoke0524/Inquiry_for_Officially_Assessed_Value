@@ -21,6 +21,10 @@ test('Pages release needs no loopback tool and only routes county requests to th
   assert.deepEqual(Object.keys(zip.files).sort(),['_headers','_routes.json','_worker.js','index.html','print-ocr.html']);
   const html=await zip.file('index.html').async('string');
   assert.match(html,/data-host="pages"/);
+  assert.ok(!/清單填寫範例|id="examples?"|show\('example'|table\('examples'/.test(html));
+  const guide=html.match(/<dialog id="guide"[\s\S]*?<\/dialog>/)[0];
+  assert.match(guide,/id="template"/);
+  assert.match(guide,/id="csvTemplate"/);
   assert.match(html,/connect-src 'self' https:\/\/openapi\.moi\.gov\.tw;/);
   assert.ok(!/127\.0\.0\.1:17168|pingtung-windows\.zip|COUNTY_SESSION_SECRET/.test(html));
   assert.deepEqual(JSON.parse(await zip.file('_routes.json').async('string')),

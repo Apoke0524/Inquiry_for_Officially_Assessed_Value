@@ -224,7 +224,6 @@
     show('liveTotals',false);
     show('runTotals',id==='result' && direct() && mode==='batch');
     ['upload','single','busy','mapping','result'].forEach(x=>show(x,x===id));
-    show('example',id==='upload');
     for (const key of ['batch','manual']) {
       $(key).disabled = id==='busy';
       $(key).setAttribute('aria-pressed',String(key===mode));
@@ -336,7 +335,6 @@
     $(parent).replaceChildren(t);
     return body;
   }
-  table('examples',sample[0],sample.slice(1));
   click('template',async()=>download(await Sheets.sample(sample),'屏東縣土地清單範例.xlsx'));
   click('csvTemplate',()=>download('\uFEFF'+sample.map(row=>row.join(',')).join('\r\n')+'\r\n','屏東縣土地清單範例.csv'));
   click('demo',async()=>{
