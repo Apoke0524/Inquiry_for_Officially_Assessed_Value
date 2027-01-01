@@ -1,0 +1,13 @@
+.git
+.env*
+outputs
+test
+dist
+*.cmd
+*.txt
+*.xlsx
+*.xls*
+*.zip
+*.csv
+data/sections-raw.json
+屏東縣公告土地現值查詢.html

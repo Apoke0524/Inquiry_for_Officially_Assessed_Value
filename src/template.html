@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://openapi.moi.gov.tw; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>屏東縣公告土地現值查詢 · 地號小幫手</title>
+<style>{{theme}}</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M10 9v12"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m-1-9H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 1.9m0 3.2v.1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 4v2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v2M3 18l2-6a2 2 0 0 1 2-1h14a1 1 0 0 1 1 1.5L20 19a2 2 0 0 1-2 1H5a2 2 0 0 1-2-2Z"/></symbol>
+</svg>
+<header><nav class="container">
+  <div class="brand">
+    <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40">
+      <rect width="40" height="40" rx="11" fill="#165d4a"/>
+      <path d="M6 21l13-7 15 7-13 7z" fill="#fff"/><path d="m6 25 15 7 13-7" fill="none" stroke="#c9e7ad" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M27 13q0 5-7 11-7-6-7-11a7 7 0 1 1 14 0" fill="#f8cb66" stroke="#165d4a" stroke-width="1.7"/><circle cx="20" cy="13" r="2.6" fill="#165d4a"/>
+    </svg>地號小幫手
+  </div>
+  <div class="navlinks"><a href="https://www.land.moi.gov.tw/chhtml/landvalue/42" target="_blank" rel="noopener">地政司查詢網 <svg class="icon"><use href="#i-out"/></svg></a>
+  <button class="link" id="help"><svg class="icon"><use href="#i-help"/></svg>使用說明</button></div>
+</nav></header>
+<main class="container">
+  <div class="hero">
+    <div><div class="place"><svg class="icon"><use href="#i-pin"/></svg>屏東縣</div>
+      <h1>公告土地現值查詢</h1>
+      <p id="intro">查詢地政司開放資料，逐筆比對屏東縣年度公告檔。</p>
+    </div>
+    <div class="landscape" aria-hidden="true">{{landscape}}</div>
+  </div>
+  <section class="card" aria-label="查詢工具">
+    <div class="toolbar">
+      <div class="tabs"><button id="batch" aria-pressed="true"><svg class="icon"><use href="#i-sheet"/></svg>批次查詢</button>
+      <button id="manual" aria-pressed="false"><svg class="icon"><use href="#i-find"/></svg>單筆查詢</button></div>
+      <label class="year">來源與基期<select id="year" aria-label="查詢來源與基期">
+        <optgroup label="年度檔查詢（免驗證）" id="snapshots">
+          <option value="file115">115 年縣府檔（免驗證）</option>
+          <option value="file114">114 年縣府檔（免驗證）</option>
+          <option value="add">＋ 載入其他年度 CSV</option>
+        </optgroup>
+        <optgroup label="地政司 API 與縣府年檔比對" id="annual"><option value="115">比對 115 年檔（2026）</option><option value="114">比對 114 年檔（2025）</option></optgroup>
+      </select></label>
+    </div>
+    <div class="workspace">
+      <div id="yearNote" class="notice" hidden></div>
+      <div id="upload">
+        <div id="drop">
+          <svg class="fileart" aria-hidden="true" width="98" height="76" viewBox="0 0 98 76">
+            <path fill="#e4efdf" d="M10 50C0 24 34 5 59 11s38 21 30 42S19 77 10 50Z"/>
+            <g transform="rotate(-9 48 40)"><path d="M32 7h27l13 14v38a5 5 0 0 1-5 5H32a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5" fill="white" stroke="#31765b" stroke-width="2.3"/>
+            <path d="M58 7v11q0 4 4 4h10" stroke="#31765b" fill="#cce4d2" stroke-width="2.3"/>
+            <path d="M36 31h26v23H36z" fill="#edf7ef"/><path d="M36 31h26v23H36zm0 8h26m-26 8h26m-16-16v23" fill="none" stroke="#509275" stroke-width="2"/></g>
+            <circle cx="71" cy="52" r="16" fill="#17644d" stroke="#f6faf5" stroke-width="3"/><path d="M71 60V45m-6 6 6-6 6 6" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M81 10v10m-5-5h10M13 30v7m-3.5-3.5h7" stroke="#dbac40" stroke-linecap="round" stroke-width="2.7"/>
+          </svg>
+          <h2>將 Excel 或 CSV 清單拖曳到這裡</h2>
+          <p>支援 .xlsx、.csv，保留原有欄位並匯出 Excel</p>
+          <button class="primary" id="pick"><svg class="icon"><use href="#i-folder"/></svg>選擇清單檔案</button>
+          <input type="file" id="file" accept=".xlsx,.csv" hidden>
+        </div>
+        <div class="under"><span><svg class="icon"><use href="#i-lock"/></svg><span id="privacy">檔案留在本機，只傳送縣市與段代碼</span></span>
+          <button class="link" id="demo">直接試用範例 <span aria-hidden="true">→</span></button></div>
+      </div>
+      <div id="mapping" hidden>
+        <div class="split"><h2 id="filename"></h2><button class="link reset">更換檔案</button></div>
+        <div class="fields meta"><label>工作表<select id="sheet"></select></label><label>標題列<input type="number" id="header" min="1"></label></div>
+        <h3>確認欄位對應</h3>
+        <div class="fields" id="fields"></div>
+        <div class="trial" id="trial" hidden>
+          <label for="scope">查詢範圍</label>
+          <select id="scope"><option value="sample">抽樣試查（最多 20 筆）</option><option value="all">整份清單</option></select>
+          <span id="scopeNote"></span>
+        </div>
+        <div id="preview" class="tablewrap"></div>
+        <div class="split bottom"><span id="recordCount"></span><button class="primary" id="run">開始批次查詢</button></div>
+      </div>
+      <form id="single" hidden>
+        <h2>輸入屏東縣土地資料</h2>
+        <div class="fields single">
+          <label>鄉鎮市<select required id="town"></select></label>
+          <label>地段及小段<input required type="text" id="section" list="sections" autocomplete="off" placeholder="輸入或選擇段名"></label>
+          <label>段碼<input id="sectionCode" readonly placeholder="自動帶入"></label>
+          <label>地號母號<input required id="lot" type="text" inputmode="numeric" placeholder="例如 879" autocomplete="off"></label>
+          <label>地號子號<input id="child" type="text" inputmode="numeric" value="0000" placeholder="0000" autocomplete="off"></label>
+        </div>
+        <datalist id="sections"></datalist>
+        <div class="split bottom"><span id="lotPreview" aria-live="polite">母號、子號各補足四碼。沒有子號請保留 0000。</span><button class="primary"><svg class="icon"><use href="#i-find"/></svg>查詢現值</button></div>
+      </form>
+      <div id="busy" hidden><h2 id="progressText" role="status"></h2><progress id="progress"></progress>
+        <form id="verify" hidden>
+          <h2>請輸入屏東縣政府驗證碼</h2>
+          <p>英文字母不分大小寫，若圖片是算式，請填計算結果。</p>
+          <div class="verifyRow"><img id="challenge" alt="縣府圖形驗證碼"><button type="button" class="link" id="refresh">換一張</button></div>
+          <div class="verifyRow"><input id="answer" type="text" aria-label="驗證碼" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="輸入驗證碼" required><button class="primary">確認並續查</button></div>
+          <p id="verifyNote" role="alert"></p>
+        </form>
+        <button class="link" id="cancel">取消查詢</button></div>
+      <div id="result" hidden>
+        <div class="split"><h2 id="summary"></h2><button id="export" class="primary"><svg class="icon"><use href="#i-down"/></svg>下載核對結果</button></div>
+        <div class="notice" id="warning"></div>
+        <button class="primary" id="resume" hidden>繼續查詢未完成地號</button>
+        <div class="split controls">
+          <label id="filters"><input type="checkbox" id="issues"> 只看待確認</label>
+          <span>點選地號即可複製手查格式　·　元／平方公尺</span>
+        </div>
+        <div class="copyInfo" id="copyInfo" role="status" hidden></div>
+        <div class="tablewrap" id="matches"></div>
+        <div class="split pager"><span id="range"></span><div><button class="link" id="prev">上一頁</button><button class="link" id="next">下一頁</button></div></div>
+        <div class="split bottom"><div class="actions"><button class="secondary" id="back">調整欄位</button><button class="link reset" id="restart">換一份清單</button></div>
+          <a href="https://www2.land.pthg.gov.tw/query/valueprice.jsp?menu=true&amp;type=P" rel="noopener" target="_blank">開啟屏東縣政府手動查詢頁 <svg class="icon"><use href="#i-out"/></svg></a>
+        </div>
+      </div>
+      <div id="error" role="alert" hidden></div>
+    </div>
+  </section>
+  <section id="example" class="card examples">
+    <div class="split"><h2>清單填寫範例</h2><div class="sampleLinks"><button id="template" class="link"><svg class="icon"><use href="#i-down"/></svg>Excel 範例</button><button id="csvTemplate" class="link"><svg class="icon"><use href="#i-down"/></svg>CSV 範例</button></div></div>
+    <div class="tablewrap" id="examples"></div>
+    <p>地號 879 會轉為 0879-0000。Excel 地號欄請設為「文字」，避免轉成日期。地段若有小段，請填完整名稱或另列小段。</p>
+  </section>
+  <footer><span id="sourceNote">地政司 API 未標示年度，僅在兩方金額相同時填入現值。</span><button class="link" id="sources">資料來源與限制</button></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideHeading">
+  <div class="split"><h2 id="guideHeading">使用說明與資料來源</h2><button class="close" aria-label="關閉">×</button></div>
+  <h3>如何查詢</h3>
+  <ol><li>查目前的金額，請選「縣府直查 · 當期」。查特定年度可選縣府歷年查詢，或直接使用該年度的公告檔。</li>
+  <li>匯入一般 .xlsx 或 .csv 清單，選擇工作表與標題列，確認鄉鎮市、地段和地號欄。若沒有縣市欄，整份清單按屏東縣處理。含有其他縣市時，務必指定縣市欄。</li>
+  <li>段碼依鄉鎮市和段名自動查找。母號、子號各補足四碼，沒有子號時會帶入 0000。可以把 427-13 填在同一格，或分欄輸入母號 427、子號 13，查詢地號都是 0427-0013。</li>
+  <li>縣府直查超過 20 列時，預設抽樣試查，取有效且不重複的地號，先保留前 6 筆，再優先納入不同鄉鎮、子號和地段。試查只會匯出選中的土地及原列號。</li>
+  <li>選「整份清單」查詢，其他欄位與工作表會隨清單匯出，結果新增在右側。複雜圖表、樞紐分析表等可能無法完整保留，請保留原檔。</li></ol>
+  <h3>縣府直查</h3>
+  <p>依鄉鎮、段碼、地號和基期查詢<a href="https://www2.land.pthg.gov.tw/query/valueprice.jsp?menu=true&amp;type=P" target="_blank" rel="noopener">屏東縣政府查詢頁</a>。原檔與備註留在瀏覽器，網頁版的查詢欄位及驗證資料經 Vercel 傳送到縣府，本機版直接連到縣府。縣府要求驗證時，請看圖填寫，通過後會在有效期間內自動繼續。同段連號會合併查詢，重複地號會逐列填入。</p>
+  <p>只讀取「公告土地現值」，單位為元／平方公尺。縣府回傳「當期」時照原樣顯示，另列查詢日期。指定歷年只採用該年 1 月的明確結果。資料供參考，如有疑義請向所轄地政事務所確認。</p>
+  <p>遇到限流、連線中斷或驗證尚未完成，可暫停後匯出部分結果，並在原分頁續查。關閉、重新整理或更換清單與基期會失去進度。</p>
+  <h3>年度檔查詢（免驗證）</h3>
+  <p>在瀏覽器內使用選定年度的公告檔，地號不會送出。檔案反映發布時的資料，可能與之後的變更有差異。若當年檔案尚未取得，請選「縣府直查 · 當期」。需要最新結果時，請勿以往年檔案代替。</p>
+  <h3>開放資料比對</h3>
+  <p>「比對年檔」按地政司段代碼查詢整段，核對八碼地號後取公告土地現值（CURRENTVALUE）。公告地價（LANDPRICE）不參與比對。此模式只傳縣市與段代碼，選擇年度只切換縣府核對檔。</p>
+  <p>若地政司沒有回傳整段資料，仍會顯示縣府年度檔中的金額供核對。點選地號即可複製手查格式，例如 0879-0000。</p>
+  <p>金額一致只表示兩份資料的數字相同，無法據此認定地政司資料的公告年度。金額相異、未查得、資料異常或連線失敗時，核對結果留白。請依指定年度至<a href="https://www.land.moi.gov.tw/chhtml/landvalue/42" target="_blank" rel="noopener">地政司查詢入口</a>點選屏東縣，或向轄區地政事務所確認。</p>
+  <h3>官方開放資料</h3>
+  <p>內政部地政司提供<a href="https://data.gov.tw/dataset/173651" target="_blank" rel="noopener">屏東縣地價資料服務</a>與<a href="https://data.gov.tw/dataset/122674" target="_blank" rel="noopener">土地段名代碼</a>。屏東縣政府地政處提供<a href="https://data.gov.tw/dataset/176394" target="_blank" rel="noopener">民國 115 年</a>、<a href="https://data.gov.tw/dataset/172462" target="_blank" rel="noopener">114 年</a>公告土地現值檔。段名與年度檔於 2026 年 12 月 31 日下載。依<a target="_blank" rel="noopener" href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>整理。此工具為個人查詢用，非政府網站。</p>
+  <p>新增年度可在「來源與基期」選擇載入屏東縣政府原始 CSV。新設、重測或註銷地段可能無法對應，請另行查證。</p>
+</dialog>
+<dialog id="importer" aria-labelledby="importHeading">
+  <div class="split"><h2 id="importHeading">載入其他年度核對檔</h2><button class="close" aria-label="關閉">×</button></div>
+  <p>請從<a href="https://data.gov.tw/datasets/search?qs=32604" target="_blank" rel="noopener">政府資料開放平臺</a>下載「屏東縣各鄉鎮公告土地現值」原始 CSV。程式會從檔名讀取年度，請核對平台標題與檔名。</p>
+  <p>檔名格式如 ptCurLandValue_116.csv。只在本次開啟網頁時使用，不會取代原有年度。匯入檔案的來源需自行確認。</p>
+  <input type="file" id="csv" accept=".csv"><p role="status" id="csvStatus"></p>
+  <button class="primary" id="useCsv" disabled>載入核對檔</button>
+</dialog>
+<script id="db" type="application/json">{{db}}</script>
+<!-- {{license}} -->
+<script>{{code}}</script>
+</body>
+</html>

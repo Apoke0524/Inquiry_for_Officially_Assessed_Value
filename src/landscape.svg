@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 150" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="landscapeSky">
+      <stop stop-color="#ffe6a0" stop-opacity=".76"/>
+      <stop offset="1" stop-color="#ffecb6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="landscapeSun" x2="0" y2="1">
+      <stop stop-color="#ffd575"/>
+      <stop offset="1" stop-color="#f2ab42"/>
+    </linearGradient>
+    <linearGradient id="landscapeMountains" x2=".1" y2="1">
+      <stop stop-color="#579e8c"/>
+      <stop offset="1" stop-color="#a1cbb2"/>
+    </linearGradient>
+    <linearGradient id="landscapeField" x2=".15" y2="1">
+      <stop stop-color="#bed982"/>
+      <stop offset="1" stop-color="#72b279"/>
+    </linearGradient>
+    <linearGradient id="landscapeEdge">
+      <stop stop-color="#000"/>
+      <stop offset=".14" stop-color="#fff"/>
+      <stop offset=".89" stop-color="#fff"/>
+      <stop offset="1" stop-color="#000"/>
+    </linearGradient>
+    <mask id="landscapeMask">
+      <path fill="url(#landscapeEdge)" d="M0 0h500v150H0z"/>
+    </mask>
+    <clipPath id="landscapeCut">
+      <path d="M0 0h500v113c-41 6-68 16-120 22-52 7-92 14-153 10C141 139 62 126 0 118Z"/>
+    </clipPath>
+    <g id="landscapePalm" stroke-linecap="round">
+      <path fill="#81764b" d="M-1 0C.4 22 .3 57-4.4 96l5 .1C3 64 3 30 1 0Z"/>
+      <path d="M-.4 3C1 31 .1 61-3.4 95" stroke="#c8b67b" stroke-width="1.5"/>
+      <path d="m-.4 18 2-.3M0 25l1.8-.3M0 34l2-.3M0 44l1.7-.2M-.3 56l2-.2M-1.1 68l2.6-.2m-3.4 11.5 2.8-.2m-3.9 10.6 3-.2" stroke="#665f42" stroke-width=".9"/>
+      <path fill="#49875a" d="M-2-2c.9 7 1.6 14 2 20l1.8-.3L2-2Z"/>
+      <path fill="#609b59" d="M0 1C-6-10-18-10-26-5c5-1.1 7.4-.3 10-.1l-1.9-1.6 6.2 2.6-1.2-1.3L-7-2l-1.3-2Zm0 0C2-8 11-15 20-12l-6 1-4 4 .4-2-4 5 .1-2Z"/>
+      <path fill="#286e46" d="M0 1c-5-4-8-12-8-18l4.8 5.7-.2-3A24 24 0 0 1 0 1Zm0 0C5-5 19-9 28 2c-5-2.8-10-3.3-13.8-3.3l1.3-1.4L9-.8l1.2-1.6Z"/>
+      <path fill="#165d4a" d="M1 1C-9-5-25 1-29 12l5.8-5-.3 2.6 5.5-5-.9 2.6 5.7-4-1.1 2.3 6.4-3.3-1.3 1.9ZM0 1c13-3.3 21 1 24 14l-4.5-6.1.2 2.9-4-6 .1 2.4-5.4-4.8.6 2.3Z"/>
+      <path fill="#327d53" d="M0 0c-7 1-17 8-15 22l3.9-9.5.2 3.5 3.1-8.1.4 3.4 3.1-6 .1 2.6ZM.5 0C9 2 13 8 10 19l-2-8-.5 3.5-2.3-8-.7 2.8Z"/>
+      <path d="M0 1c-7-2-14-.3-20 3M1 1c7-.7 14 1 18 5M0 1c-6 3-10 8-12 13" stroke="#a9c36d" stroke-width=".85"/>
+      <path fill="#dda349" d="M-.7 5c-3 0-4 5-1.4 5.8C-.8 10 0 7.3-.7 5Z"/>
+    </g>
+    <g id="landscapeHouse">
+      <path fill="#fff2cf" d="M0 0h19v8H0z"/>
+      <path fill="#c8c192" d="m12 0 3.5-4L19 0v8h-7Z"/>
+      <path fill="#c67546" d="m-2 1 4.7-5h13L11 1Z"/>
+      <path d="m11 1 4.6-5 4.7 5" stroke="#975637" stroke-width="1.4"/>
+      <path fill="#487368" d="M2 3h3v3H2zm5 0h3v5H7zm7.3-.8h2.3V5h-2.3z"/>
+    </g>
+    <g id="landscapeRice" stroke="#ffeb9d" stroke-width="1.25" stroke-linecap="round">
+      <path d="m0 0-1-2m1 2 1-3m4 3-.9-1.5M10 0l1-2m3 2-1-2m1 2 .9-3"/>
+    </g>
+  </defs>
+  <g mask="url(#landscapeMask)" clip-path="url(#landscapeCut)" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="163" cy="51" rx="119" ry="54" fill="url(#landscapeSky)"/>
+    <circle cx="156" cy="44" r="19.5" fill="url(#landscapeSun)"/>
+    <path d="M63 44h32c3-7 10-7 14-4 5-11 21-7 22 1h8c1-4 10-3 12 3Z M302 25h21c3-7 12-7 15-4 6-10 19-6 20 1 5-3 9-.7 10 3Z" fill="#fffdf1"/>
+    <path d="M122 49h25m-19 4h9m197-24h25" stroke="#fffdf1" stroke-width="1.6"/>
+    <path d="M184 25q4 0 6 3 1-4 5-5m6-6q3-.2 4.5 2 .7-2.5 3.5-3m-7 15q2.6-.4 4.3 1.8.7-2.6 3.2-3.6" stroke="#4f8172" stroke-width="1.45"/>
+
+    <path fill="#d4e5d4" d="M0 77 25 68l11 2 17-6 8 1 22-10 8 1 16-4 18 7 11-1 14 2 19-7 14-1 19-9 17-3 15 6 18 3 29-4 37-8 11 1 11-4 12 4 6 5 18 3 14 7 7-3 18 3 9 6 16-5 22 8 23-6 14 11 21-3v35H0Z"/>
+    <path fill="#b6d6c2" d="m0 81 36-8 14 2 29-11 11 2 30-3 10 1 20 9 33-12 22-3 23 7 17-9 39 3 28-8 29 4 12 4 16-4 14 1 21 6 18-1 26 8 13-2 39 10v25H0Z"/>
+    <path fill="url(#landscapeMountains)" d="m53 87 45-9 25 1 17-8 12-1 21-8 17 1 20-10 9-1 19-9 8-1 9-7 7-1 9-6 10-2 8-4 7 5 4 5 8 2 11 8 6 1 13 9 11 2 15 8 16 2 19 6 15 1 37 16 21 11H53Z"/>
+    <path fill="#85b99b" d="m289 22-9 12-8 4-1 3-12 4-13 8-15 1-29 14 25-17 11-8 8-1 9-7 7-1 9-6 10-2Zm18 12-5 4-12 4-10 8-13 6 17-15 9-3 6-6Z"/>
+    <path d="m271 31-11 7-6 1-10 7m36-15-7 5m47 11 9 5 4 4 10 4" stroke="#c6dcae" stroke-width="1.3" opacity=".7"/>
+    <path fill="#4d947f" opacity=".66" d="M157 84c36-7 58-23 78-22 13 1 20 6 33 5 12-1 17-8 28-9 13-2 27 3 40 2 14-1 31 8 53 13 32 6 73 6 111 11v12H120Z"/>
+    <path d="M0 85c35-7 56-11 88-10 23 0 39 7 60 5 13-1 22-6 34-6 22 0 43 9 62 7 36-3 51-10 87-7 47 3 85 2 169 12v19H0Z" fill="#498c68"/>
+    <path d="M0 87c25-3 43-2 65-1q6-6 12-3c5-8 15-7 20-2 6-3 12 0 14 4l75 3c5-6 12-6 16-4q4-7 9-4 8-8 14 2 9-3 13 3l34 2q7-7 14-4c5-11 17-9 21-3q9-6 16 3 9-1 20 4l43-1q9-11 16-5c10-9 21-7 25 0q14-7 29 2l44 5v10H0Z" fill="#34775b"/>
+    <use href="#landscapePalm" transform="translate(98 66) scale(.24)"/>
+    <use href="#landscapePalm" transform="translate(106 71) scale(-.19 .19)"/>
+    <use href="#landscapeHouse" transform="translate(116 82) scale(.94)"/>
+    <use href="#landscapeHouse" transform="translate(142 84) scale(.68)"/>
+    <use href="#landscapeHouse" transform="translate(317 85) scale(.58)"/>
+    <path d="M65 89c4-5 10-5 17-1 4-5 12-6 19 0q9-4 19 3l16-1q2-6 9-3 7-4 12 2l9-1 8-4 9 3 27 3 45-2 37 2q4-7 11-4l15 3 9-2q11-8 17 0l20 5H65Z" fill="#82ae60"/>
+
+    <path d="M0 92q118-4 229-2c96 0 177-2 271-1v61H0Z" fill="url(#landscapeField)"/>
+    <path d="M0 92h176l-48 9L0 106Zm187 0 48-1 20 5-98 2Zm91 0 79-1 36 5-87 2Z" fill="#f5d879"/>
+    <path d="m0 109 105-6-86 24L0 123Zm142-8 107-2-46 8-116 8Zm174 0 93-2 91 19v11Zm-42 12 132 23-61 14-104-25Z" fill="#519862"/>
+    <path d="m0 99 123-5m-97 7 92-5m57 8 43-4m-68 7 51-6m-82 9 52-7m149-9 31-1m-13 2 25-1" stroke="#c8d975" stroke-width="1.2"/>
+    <path d="m63 123 137-11-58 27-78-10Zm209-18 49-3 119 21-50 5Z" fill="#edc45b"/>
+    <path d="m76 125 105-10m-82 14 74-11m-47 14 39-10m137-17 96 19m-86-20 101 18" stroke="#ffe295" stroke-width="1.5"/>
+    <path d="m201 111-58 29m140-32 126 25M35 116l104-16 34-8m126 18 115-10" stroke="#467f50" stroke-width="1.45"/>
+    <path d="M229 90c24 3 58 7 20 14-37 7-54 16-9 45h35c-59-31-45-34-13-42 35-9 2-14-28-17Z" fill="#498858"/>
+    <path d="M230 90c27 4 59 7 19 15-35 7-49 16-5 44h28c-57-31-44-35-12-43 36-9 2-13-26-16Z" fill="#fcf0c4"/>
+    <path d="M261 147c-52-26-46-34-12-40" stroke="#d9bf83" stroke-width="1.7"/>
+    <path d="M189 142q11-14 26-22m-53 21 33-20m98 11 33 10m-57-12 39 14" stroke="#bcdb80" stroke-width="2"/>
+    <use href="#landscapeRice" transform="translate(93 123) rotate(-5)"/>
+    <use href="#landscapeRice" transform="translate(125 123) rotate(-8)"/>
+    <use href="#landscapeRice" transform="translate(146 119) rotate(-6)"/>
+    <use href="#landscapeRice" transform="translate(341 112) rotate(9)"/>
+    <use href="#landscapeRice" transform="translate(366 120) rotate(9)"/>
+    <use href="#landscapeRice" transform="translate(385 122) rotate(9)"/>
+
+    <use href="#landscapePalm" transform="translate(452 59) scale(-.57 .57)"/>
+    <use href="#landscapePalm" transform="translate(422 41) rotate(4) scale(-.77 .77)"/>
+    <use href="#landscapePalm" transform="translate(378 27) rotate(-4) scale(1.02)"/>
+    <path fill="#44865a" d="M348 136q5-11 16-10 4-12 16-6 2-9 11-7 7-8 16-1c9-6 17-4 21 3 5-12 14-14 23-11q9-8 18 2 6-12 31-8v48H345Z"/>
+    <path fill="#165d4a" d="M359 141q6-10 19-10 4-10 15-6 6-9 14-2 7-12 18-9 7 1 8 6 9-11 17-7 7-12 20-6l30-2v37ZM0 130v-23l30-4q10-7 19 0 4-1 9 6 11-5 18 4 8-3 13 7 12-2 20 9Z"/>
+    <path d="m374 129-6-5m11 5-1-6m3 6 4-4m24-7-5-5m10 4v-7m31 1 4-4m-389 8-7-6m16 8-2-8m6 9 6-5" stroke="#a3c46e" stroke-width="2"/>
+    <path d="m405 132 5-7m-10 8-2-5m35-5 4-4m-11 5-3-4m-338 3-3-5m-30 2 4-4" stroke="#70aa69" stroke-width="2.5"/>
+  </g>
+</svg>

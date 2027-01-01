@@ -1,0 +1,26 @@
+# Private workbooks, analysis, downloads, local credentials and build output
+/outputs/
+/test/browser-output/
+/dist/
+/.vercel/
+node_modules/
+.env*
+*.log
+*.xlsx
+*.xls*
+*.csv
+*.zip
+*.jpg
+*.png
+*.pem
+*.key
+/*.html
+~$*
+/data/*
+!/data/sections.json
+!/data/sources.json
+!/data/check-0004.json
+!/data/cache/
+/data/cache/*
+!/data/cache/114.json
+!/data/cache/115.json

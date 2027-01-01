@@ -1,0 +1,166 @@
+// Smoke test from the local standalone file. Set LIVE=1 to call the public API.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const Excel=require('../vendor/exceljs.min.js');
+const live=process.env.LIVE==='1';
+const dir=path.resolve('test/browser-output');
+fs.mkdirSync(dir,{recursive:true});
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  try {
+    const p=await browser.newPage({viewport:{width:1360,height:1000}});
+    p.setDefaultTimeout(12000);
+    const failed=[],urls=[];
+    p.on('pageerror',err=>{failed.push(err.message);console.log('ERROR',err.message)});
+    p.on('console',msg=>{if(msg.type()==='error') console.log(msg.text().slice(0,250))});
+    p.on('request',r=>{if(r.url().startsWith('https:')) urls.push(r.url())});
+    if(!live) await p.route('https://openapi.moi.gov.tw/**',route=>{
+      const data=route.request().url().endsWith('0004')?require('../data/check-0004.json'):route.request().url().endsWith('1367')?[]:[{LANDNO:'00010000',CURRENTVALUE:'34500'}];
+      return route.fulfill({status:200,json:data,headers:{'access-control-allow-origin':'*'}});
+    });
+    const img=async name=>p.screenshot({fullPage:true,path:path.join(dir,name+'.png')});
+    await p.goto(pathToFileURL(path.resolve('屏東縣公告土地現值查詢.html')).href);
+    await img('desktop');
+    await p.setViewportSize({width:390,height:844});await img('phone');
+    assert.equal(await p.evaluate(()=>document.body.scrollWidth),390);
+    await p.setViewportSize({width:1360,height:940});
+    const grab = async selector=>{
+      const wait=p.waitForEvent('download');
+      await p.click(selector);
+      const download=await wait;
+      return fs.readFileSync(await download.path());
+    };
+    const file=await grab('#template');
+    await p.setInputFiles('#file',{name:'清單.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:file});
+    await p.waitForSelector('#mapping');await img('mapping');
+    assert.equal(await p.locator('#preview tbody tr').count(),3);
+    await p.click('#run');
+    await p.waitForSelector('#result',{timeout:55000});
+    console.log(await p.locator('#matches').innerText());
+    await img('results');
+    const result=new Excel.Workbook();
+    await result.xlsx.load(await grab('#export'));
+    const sheet=result.worksheets[0];
+    for(let i=2;i<=4;i++){
+      const row=sheet.getRow(i);
+      console.log(row.values);
+      assert.ok(row.getCell(5).value);
+      const moi=row.getCell(11).value,county=row.getCell(12).value;
+      assert.ok(moi>0);
+      assert.equal(row.getCell(6).value,moi===county?moi:null);
+    }
+    assert.equal(sheet.getCell('D3').value,'01410001');
+    assert.equal(sheet.getCell('L3').value,30000);
+    assert.deepEqual(urls.map(s=>s.slice(-4)).sort(),['0004','0014']);
+    await p.check('#issues');
+    assert.equal(await p.locator('.check').count(),await p.locator('#matches tbody tr').count());
+    await p.click('#manual');await p.fill('#section','大埔段一小段');
+    assert.equal(await p.inputValue('#sectionCode'),'0004');
+    await p.fill('#lot','１４１之１');
+    await p.click('#single button');
+    await p.waitForSelector('#result',{timeout:55000});
+    console.log('single',await p.locator('#matches').innerText());
+    assert.equal(await p.locator('#matches td').nth(4).innerText(),'30,000');
+    await p.selectOption('#year','114');
+    assert.ok(await p.isVisible('#single'));
+    await p.click('#batch');
+    assert.ok(await p.isVisible('#mapping'));
+    await p.click('#mapping .reset');
+    await p.click('#demo');
+    await p.waitForSelector('#mapping');
+    await p.click('#mapping .reset');
+    await p.selectOption('#year','115');
+    // Exercise the production sample generator, file input and Excel export
+    // with all the recorded lots. Keep test workbooks in memory only.
+    const section=require('../data/check-0004.json').map(d=>d.LANDNO).sort();
+    const generated=await p.evaluate(async ids=>{
+      const data=[['地區','鄉鎮','地段名','地號','備註'], ...ids.map((id,i)=>['屏東縣','屏東市','大埔段一小段',id,'測試 '+i])];
+      return Array.from(new Uint8Array(await Sheets.sample(data)));
+    },section);
+    await p.setInputFiles('#file',{name:'整段測試.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(generated)});
+    await p.click('#run');
+    await p.waitForSelector('#result',{timeout:55000});
+    console.log('Full section:',await p.locator('#summary').innerText());
+    await p.check('#issues');
+    await p.click('#next');
+    assert.match(await p.locator('#range').innerText(),/51–100/);
+    const roundtrip=new Excel.Workbook();
+    await roundtrip.xlsx.load(await grab('#export'));
+    const out=roundtrip.worksheets[0];
+    assert.equal(out.rowCount,section.length+1);
+    require('../src/land.js');
+    const packed=await Land.inflate(require('../data/cache/115.json').data);
+    const county=new Map([...Land.unpackSection(packed['010004'])].map(([id,value])=>[String(id).padStart(8,'0'),value]));
+    let matched=0;
+    for(const [i,lot] of section.entries()) {
+      const r=out.getRow(i+2);
+      const moi=r.getCell(11).value;
+      assert.ok(moi>0);
+      assert.equal(r.getCell(4).value,lot);
+      assert.equal(r.getCell(5).value,'測試 '+i);
+      assert.equal(r.getCell(12).value,county.get(lot));
+      assert.equal(r.getCell(13).value,lot);
+      const same=moi===county.get(lot);
+      if (same) matched++;
+      assert.equal(r.getCell(6).value,same?moi:null);
+      assert.equal(r.getCell(7).value,same?'兩方金額一致':'金額不同，請核對年度');
+    }
+    assert.equal(urls.length,4);
+    console.log('Workbook rows',section.length,'Matched',matched,'Review',section.length-matched);
+    await p.click('#restart');
+    assert.ok((await grab('#csvTemplate')).toString('utf8').includes('地段名'));
+    const variants=['879','0879-0000','08790000'];
+    const csv='\ufeff地區,鄉鎮,地段名,地號,備註\r\n'+variants.map(id=>'屏東縣,高樹鄉,泰興,'+id+',"保留,備註"').join('\r\n');
+    await p.setInputFiles('#file',{name:'清單.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+    await p.waitForSelector('#mapping');
+    assert.equal(await p.locator('#preview tr:nth-child(1) td:last-child').first().innerText(),'0879-0000');
+    await p.click('#run');await p.waitForSelector('#result',{timeout:55000});
+    assert.equal(urls.length,5);
+    assert.equal(urls.at(-1),'https://openapi.moi.gov.tw/WEBAPI/LandPrice/Lastest?CITY=T&SEC=1367');
+    console.log('CSV',await p.locator('#matches').innerText());
+    await img('csv-results');
+    await p.setViewportSize({width:390,height:844});await img('csv-phone');
+    await p.setViewportSize({width:1360,height:940});
+    const csvResult=new Excel.Workbook();
+    await csvResult.xlsx.load(await grab('#export'));
+    const csvSheet=csvResult.worksheets[0];
+    for(let i=0;i<3;i++){
+      const r=csvSheet.getRow(i+2);
+      assert.equal(r.getCell(4).value,variants[i]);
+      assert.equal(r.getCell(5).value,'保留,備註');
+      assert.equal(r.getCell(8).value,'1367');
+      assert.equal(r.getCell(12).value,640);
+      assert.equal(r.getCell(13).value,'08790000');
+      assert.equal(r.getCell(15).value,'0879-0000');
+      assert.equal(r.getCell(16).value.hyperlink,'https://www2.land.pthg.gov.tw/query/valueprice.jsp?menu=true&type=P');
+      assert.equal(r.getCell(17).value,'0879');
+      assert.equal(r.getCell(18).value,'0000');
+      assert.match(r.getCell(7).value,/整段/);
+      assert.equal(r.getCell(6).value,null);
+    }
+    await p.click('#manual');await p.selectOption('#town','11');
+    assert.equal(await p.inputValue('#sectionCode'),'');
+    await p.fill('#section','泰興');
+    assert.equal(await p.inputValue('#sectionCode'),'1367');
+    await p.fill('#lot','427');await p.fill('#child','13');await p.locator('#child').blur();
+    assert.equal(await p.inputValue('#lot'),'0427');assert.equal(await p.inputValue('#child'),'0013');
+    await p.fill('#lot','');await p.fill('#lot','879');await p.locator('#lot').blur();
+    assert.equal(await p.inputValue('#section'),'泰興段');
+    assert.equal(await p.inputValue('#lot'),'0879');assert.equal(await p.inputValue('#child'),'0000');
+    await img('taixing-input');
+    await p.click('#single button');await p.waitForSelector('#result',{timeout:55000});
+    await img('taixing-result');
+    assert.equal(await p.locator('#matches td').nth(4).innerText(),'640');
+    await p.click('#batch');await p.click('#mapping .reset');
+    await p.setInputFiles('#file',{name:'分欄.csv',mimeType:'text/csv',buffer:Buffer.from('鄉鎮,地段,母號,子號\n高樹鄉,泰興段,427,13\n高樹鄉,泰興,879,\n')});
+    await p.waitForSelector('#mapping');
+    assert.equal(await p.locator('#map-child').inputValue(),'4');
+    assert.deepEqual(await p.locator('#preview td:last-child').allInnerTexts(),['0427-0013','0879-0000']);
+    await img('taixing-preview');
+    assert.deepEqual(failed,[]);
+    console.log('Verified',urls);
+  } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
