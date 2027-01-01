@@ -93,7 +93,7 @@ class CountySession {
     };
   }
   restore(state) {
-    this.page=state.page;
+    this.page={...state.page,target:new URL(state.page.target)};
     this.cookies=new Map(state.cookies);
     this.challenge=state.challenge;
     this.until=state.until;

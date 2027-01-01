@@ -54,6 +54,21 @@
     </div>
     <div class="workspace">
       <div id="yearNote" class="notice" hidden></div>
+      <div id="route" hidden>
+        <div class="routeLine">
+          <span id="routeStatus" role="status"></span>
+          <button type="button" id="routeAction" class="link" aria-expanded="false" aria-controls="routeHelp">使用本機連線</button>
+        </div>
+        <div id="routeHelp" hidden>
+          <ol>
+            <li><a href="/pingtung-windows.zip" download>下載 Windows 連線工具</a>並解壓縮。電腦需有 <a href="https://nodejs.org/zh-tw/download" target="_blank" rel="noopener">Node.js 22.16 以上版本</a>。</li>
+            <li>雙擊「啟動本機連線.cmd」並保留視窗。已下載過就直接開啟。</li>
+            <li>按下方按鈕。若瀏覽器詢問，請允許連線到本機。清單和進度會保留在這個分頁。</li>
+          </ol>
+          <button id="connectLocal" class="secondary" type="button">連線到這台電腦</button>
+          <button id="returnCloud" class="link" type="button" hidden>改回雲端連線</button>
+        </div>
+      </div>
       <div id="upload">
         <div id="drop">
           <svg class="fileart" aria-hidden="true" width="98" height="76" viewBox="0 0 98 76">
@@ -147,9 +162,10 @@
   <ol><li>查目前的金額，請選「縣府直查 · 當期」。查特定年度可選縣府歷年查詢，或直接使用該年度的公告檔。</li>
   <li>匯入一般 .xlsx 或 .csv 清單，選擇工作表與標題列，確認鄉鎮市、地段和地號欄。若沒有縣市欄，整份清單按屏東縣處理。含有其他縣市時，務必指定縣市欄。</li>
   <li>段碼依鄉鎮市和段名自動查找。母號、子號各補足四碼，沒有子號時會帶入 0000。可以把 427-13 填在同一格，或分欄輸入母號 427、子號 13，查詢地號都是 0427-0013。</li>
-  <li>縣府直查超過 20 列時，預設抽樣試查，取有效且不重複的地號，先保留前 6 筆，再優先納入不同鄉鎮、子號和地段。試查只會匯出選中的土地及原列號。</li>
+  <li>縣府直查預設查整份清單。超過 20 列時可另選抽樣試查，取有效且不重複的地號，先保留前 6 筆，再優先納入不同鄉鎮、子號和地段。試查只會匯出選中的土地及原列號。</li>
   <li>選「整份清單」查詢，其他欄位與工作表會隨清單匯出，結果新增在右側。複雜圖表、樞紐分析表等可能無法完整保留，請保留原檔。</li></ol>
   <h3>縣府直查</h3>
+  <p>正式站若連線逾時，可選「使用本機連線」，啟動 Windows 工具後連線，再按「繼續查詢未完成地號」。此時查詢條件與驗證資料由這台電腦直接傳至縣府。關閉工具後請重新連線。電腦若無法連線，也可使用工具中的「獨立查詢.cmd」開啟獨立版，重新選取清單。</p>
   <p>網站預設使用內政部地政司連結的縣府查詢頁。查不到或查詢中斷時，現值會留白。只有選擇「比對年檔」時才會使用地政司開放 API。</p>
   <p>依鄉鎮、段碼、地號和基期查詢<a href="https://www2.land.pthg.gov.tw/query/valueprice.jsp?menu=true&amp;type=P" target="_blank" rel="noopener">屏東縣政府查詢頁</a>。原檔與備註留在瀏覽器，網頁版的查詢欄位及驗證資料經 Vercel 傳送到縣府，本機版直接連到縣府。縣府要求驗證時，請看圖填寫，通過後會在有效期間內自動繼續。同段連號會合併查詢，重複地號會逐列填入。</p>
   <p>只讀取「公告土地現值」，單位為元／平方公尺。縣府回傳「當期」時照原樣顯示，另列查詢日期。指定歷年只採用該年 1 月的明確結果。資料供參考，如有疑義請向所轄地政事務所確認。</p>

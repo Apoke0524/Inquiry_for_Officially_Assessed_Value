@@ -17,6 +17,8 @@
   const connected=document.body.dataset.county==='enabled';
   const cloud=document.body.dataset.cloud==='true';
   const tab=connected?crypto.randomUUID():null;
+  const local=cloud && location.origin==='https://pingtung-land-value.vercel.app'?LocalLink.create(tab):null;
+  let connecting=false;
   let continuation,annualOnly=false;
   const direct=()=>typeof year==='string';
   const period=()=>year==='current'?'current':year.slice(2);
@@ -65,6 +67,50 @@
     $('error').textContent=msg;
     show('error',!!msg);
   }
+  function routeHelp(open) {
+    show('routeHelp',open);
+    $('routeAction').setAttribute('aria-expanded',String(open));
+    $('routeAction').textContent=open?'收合說明':local.connected?'變更連線':'使用本機連線';
+  }
+  function renderRoute(note='') {
+    if(!local) return;
+    show('route',direct() && view!=='busy');
+    $('route').dataset.active=String(local.connected);
+    $('routeStatus').textContent=note || (local.connected?'本機已連線，將從這台電腦直查縣府。':
+      local.selected?'本機連線已中斷，請重新連線。':'雲端直查可能逾時，Windows 使用者可從這台電腦直查縣府。');
+    $('routeAction').disabled=$('connectLocal').disabled=$('returnCloud').disabled=connecting;
+    show('returnCloud',local.selected);
+    show('connectLocal',!local.connected);
+    if(direct()) $('privacy').textContent=local.selected?'原檔留在瀏覽器，查詢欄位及驗證資料由這台電腦傳至縣府':
+      '原檔留在瀏覽器，查詢欄位及驗證資料經 Vercel 傳至縣府';
+    routeHelp(!$('routeHelp').hidden);
+  }
+  if(local) {
+    click('routeAction',()=>routeHelp($('routeHelp').hidden));
+    click('connectLocal',async()=>{
+      connecting=true;
+      continuation=undefined;
+      renderRoute('正在連線到這台電腦，請確認瀏覽器提示…');
+      let error='';
+      try { await local.connect() } catch(e){ error=e.message }
+      connecting=false;
+      renderRoute(error);
+      if(!error){
+        routeHelp(false);
+        if(view==='result' && direct() && !$('resume').hidden) {
+          $('warning').textContent='已切換至本機，請按下方按鈕繼續查詢剩餘地號。';
+          $('resume').focus();
+        }
+      }
+    });
+    click('returnCloud',()=>{
+      local.disconnect();
+      continuation=undefined;
+      routeHelp(false);
+      renderRoute();
+      if(view==='result' && !$('resume').hidden) $('warning').textContent='已切換至雲端，請按下方按鈕繼續查詢剩餘地號。';
+    });
+  }
   function panel(id) {
     message();
     view=id;
@@ -75,6 +121,7 @@
       $(key).setAttribute('aria-pressed',String(key===mode));
     }
     $('year').disabled=id==='busy';
+    if(local) show('route',direct() && view!=='busy');
   }
   function reset() {
     book=sheet=null;
@@ -99,6 +146,7 @@
     const custom = customYears.has(year);
     $('intro').textContent=direct()?'使用內政部地政司連結的屏東縣政府查詢頁，支援當期與歷年。':'輔助比對地政司開放資料與屏東縣年度公告檔。';
     $('privacy').textContent=direct()?(cloud?'原檔留在瀏覽器，查詢欄位及驗證資料經 Vercel 傳至縣府':'清單留在本機，只送出鄉鎮、段碼、地號、基期及驗證資料'):'檔案留在本機，只傳送縣市與段代碼';
+    renderRoute();
     $('sourceNote').textContent=direct()?'縣府要求驗證時，請依畫面輸入。可暫停後在原分頁續查。':'地政司 API 未標示年度，僅在兩方金額相同時填入現值。';
     show('yearNote',!connected || otherYear || custom);
     $('yearNote').textContent=(!connected?'若要直接查縣府當期現值，請雙擊同資料夾的「啟動屏東縣查詢.cmd」。':'')+
@@ -238,7 +286,7 @@
       select.onchange=preview;
       l.append(select); $('fields').append(l);
     }
-    $('scope').value='sample';
+    $('scope').value='all';
     panel('mapping');preview();
   }
   on('sheet','change',()=>configure());
@@ -363,17 +411,28 @@
     let response={};
     while(true) {
       signal.throwIfAborted();
-      const res=await fetch(cloud?'/api/county':'/county',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({tab,spec,...response,continuation}),redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(95000)])});
-      if(!res.headers.get('content-type')?.includes('application/json')) throw new Error('網站未傳回查詢結果，請稍後續查。');
-      const data=await res.json();
-      if(cloud && res.status!==429) continuation=data.continuation;
-      if(!res.ok) throw new Error(data.error||'無法連線到縣府。');
+      let data;
+      if(local?.selected) {
+        data=await local.query(spec,response,signal);
+      } else {
+        const res=await fetch(cloud?'/api/county':'/county',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({tab,spec,...response,continuation}),redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(95000)])});
+        if(!res.headers.get('content-type')?.includes('application/json')) throw new Error('網站未傳回查詢結果，請稍後續查。');
+        data=await res.json();
+        if(cloud && res.status!==429) continuation=data.continuation;
+        if(!res.ok) throw new Error(data.error||'無法連線到縣府。');
+      }
       if(!data.image) return data;
       response=await askCode(data,signal);
     }
   }
   async function runDirect(rows) {
+    if(connecting) return message('請等本機連線完成後再查詢。');
+    if(local?.selected && !local.connected) {
+      routeHelp(true);
+      $('connectLocal').focus();
+      return message('請重新連線，或選擇「改回雲端連線」。');
+    }
     const signal=(task=new AbortController()).signal;
     if(rows) results=Batch.prepare(towns,rows,period());
     busy('正在連線至屏東縣政府…',true);
@@ -399,6 +458,10 @@
       '來源為屏東縣政府「公告土地現值」欄，單位為元／平方公尺。'+(year==='current'?'縣府只標示「當期」，查詢日期另列。':'')+
       (found<results.length?'未能確認的金額已留白。':'');
     panel('result');render();
+    if(local && !signal.aborted && pending.length && !local.connected) {
+      renderRoute();
+      routeHelp(true);
+    }
   }
   async function run(rows) {
     if(direct()) return runDirect(rows);

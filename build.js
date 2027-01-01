@@ -51,7 +51,7 @@ for(const [year,source] of Object.entries(sources)) {
 }
 const files = {
   'theme':read('src/style.css'), 'landscape':read('src/landscape.svg'),
-  'code':['vendor/exceljs.min.js','vendor/jszip.min.js','src/land.js','src/batch.js','src/annual.js','src/workbook.js','src/notifications.js','src/app.js'].map(f=>read(f).replace(/\/\/# sourceMappingURL=.*/g,'')).join('\n;\n').replace(/<\/script/gi,'<\\/script'),
+  'code':['vendor/exceljs.min.js','vendor/jszip.min.js','src/land.js','src/batch.js','src/annual.js','src/workbook.js','src/notifications.js','src/local-link.js','src/app.js'].map(f=>read(f).replace(/\/\/# sourceMappingURL=.*/g,'')).join('\n;\n').replace(/<\/script/gi,'<\\/script'),
   'license':read('vendor/LICENSE')+'\n'+read('vendor/JSZIP-LICENSE'),
   'db':JSON.stringify({towns,years}).replace(/</g,'\\u003c')
 };
@@ -59,5 +59,16 @@ const page=read('src/template.html').replace(/\{\{(\w+)\}\}/g,(_,k)=>files[k]);
 const dest=path.resolve('屏東縣公告土地現值查詢.html');
 fs.writeFileSync(dest,page);
 fs.mkdirSync('dist',{recursive:true});
-fs.writeFileSync('dist/index.html',page.replace('<body>','<body data-county="enabled" data-cloud="true">'));
+fs.writeFileSync('dist/index.html',page.replace('<body>','<body data-county="enabled" data-cloud="true">')
+  .replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:17168/county"));
+// Only public application code goes in this download. Never glob the working tree.
+const Zip=require('./vendor/jszip.min.js');
+const helper=new Zip();
+for(const file of ['src/desktop.js','src/county.js','data/sections.json','server.js']) helper.file(file,read(file));
+helper.file(path.basename(dest),page);
+helper.file('啟動本機連線.cmd',read('src/connect-windows.cmd').replace(/\r?\n/g,'\r\n'));
+helper.file('獨立查詢.cmd',read('啟動屏東縣查詢.cmd').replace(/\r?\n/g,'\r\n'));
+helper.generateAsync({type:'nodebuffer',compression:'DEFLATE'})
+  .then(data=>fs.writeFileSync('dist/pingtung-windows.zip',data))
+  .catch(err=>{console.error(err);process.exitCode=1});
 console.log(dest,fs.statSync(dest).size);

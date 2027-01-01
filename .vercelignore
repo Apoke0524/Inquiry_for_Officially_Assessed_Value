@@ -4,6 +4,8 @@ outputs
 test
 dist
 *.cmd
+!啟動屏東縣查詢.cmd
+!src/connect-windows.cmd
 *.txt
 *.xlsx
 *.xls*

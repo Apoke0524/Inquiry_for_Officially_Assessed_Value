@@ -131,6 +131,35 @@ test('expired sessions start clean and a wrong response cannot release a result'
   assert.ok(calls.every(c=>c.method==='GET'));
 });
 
+test('refresh and failed captcha retain the county form target across instances',async t=>{
+  const {a,b,post,calls}=setup(t,...start(),image(),'驗證碼錯誤',image(),'',page('0879',650));
+  const initial=await post(a);
+  const fresh=await post(b,{continuation:initial.continuation,refresh:true});
+  const retry=await post(a,{continuation:fresh.continuation,answer:'wrong'});
+  assert.ok(retry.image && retry.message && !retry.entries);
+  const result=await post(b,{continuation:retry.continuation,answer:'ABC123'});
+  assert.equal(result.status,200);
+  assert.equal(result.entries[0].price,650);
+  assert.equal(calls.at(-1).name,'valueprice.jsp');
+});
+
+test('connection problems are distinguished without exposing upstream details or prices',async t=>{
+  const cases=[
+    [{code:'UND_ERR_CONNECT_TIMEOUT'},/逾時/],
+    [{errors:[{code:'ETIMEDOUT'}]},/逾時/],
+    [{code:'EAI_AGAIN'},/網址/],
+    [{code:'ECONNRESET'},/中斷/],
+    [{code:'UNABLE_TO_VERIFY_LEAF_SIGNATURE'},/憑證/],
+    [{code:'serverExceptionDetails'},/連線失敗/]
+  ];
+  const {a,post}=setup(t,...cases.map(([cause])=>new TypeError('serverExceptionDetails '+csrf,{cause})));
+  for(const [,message] of cases) {
+    const response=await post(a);
+    assert.equal(response.status,503);
+    assert.match(response.error,message);
+  }
+});
+
 test('upstream interruption or rate limit returns no price, cookie, state or debug data',async t=>{
   const {a,b,post,calls}=setup(t,...start(),new Error('serverExceptionDetails '+cookie),new Response('',{status:429}));
   const initial=await post(a);

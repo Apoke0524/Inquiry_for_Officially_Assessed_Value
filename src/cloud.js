@@ -6,6 +6,20 @@ const towns=require('../data/sections.json');
 const MAX_BYTES=32768;
 const INTERVAL=1100;
 
+// Never return raw fetch errors. They can include the county's form URL.
+function failureMessage(e) {
+  if(e instanceof PortalError) return e.message;
+  const codes=[e?.code,e?.cause?.code,e?.cause?.errors?.[0]?.code];
+  const has=(...items)=>items.some(code=>codes.includes(code));
+  if(e?.name==='TimeoutError' || has('UND_ERR_CONNECT_TIMEOUT','ETIMEDOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT'))
+    return '網站連線至屏東縣府逾時，請稍後續查。若持續逾時，請改用本機版或縣府手查。';
+  if(has('EAI_AGAIN','ENOTFOUND')) return '網站暫時無法解析屏東縣府的網址，請稍後續查。';
+  if(has('ECONNREFUSED','ECONNRESET','UND_ERR_SOCKET')) return '網站與屏東縣府的連線中斷，請稍後續查。';
+  if(has('UNABLE_TO_VERIFY_LEAF_SIGNATURE','SELF_SIGNED_CERT_IN_CHAIN','UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+    'CERT_HAS_EXPIRED','ERR_TLS_CERT_ALTNAME_INVALID')) return '無法驗證屏東縣府的網站憑證，已暫停查詢。';
+  return '縣府服務連線失敗，請稍後續查。';
+}
+
 // An opaque continuation is held in tab memory only. Bind it to this origin
 // and tab. The portal's original verification deadline never slides.
 function seal(state,key,aad) {
@@ -79,7 +93,7 @@ function createHandler({request=fetch,now=Date.now,wait=delay,secret=process.env
       if(token.length>MAX_BYTES-1024) return fail(503,'縣府回應過大，請暫停後重試。');
       return send(200,{...result,continuation:token});
     } catch(e) {
-      return fail(503,e instanceof PortalError?e.message:'縣府服務連線失敗，請稍後續查。');
+      return fail(503,failureMessage(e));
     } finally {
       active=false;
       next=now()+INTERVAL;
