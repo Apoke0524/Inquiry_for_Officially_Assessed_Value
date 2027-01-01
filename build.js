@@ -55,7 +55,8 @@ const files = {
   'license':read('vendor/LICENSE')+'\n'+read('vendor/JSZIP-LICENSE'),
   'db':JSON.stringify({towns,years}).replace(/</g,'\\u003c')
 };
-const page=read('src/template.html').replace(/\{\{(\w+)\}\}/g,(_,k)=>files[k]);
+const template=read('src/template.html');
+const page=template.replace(/\{\{(\w+)\}\}/g,(_,k)=>files[k]);
 const dest=path.resolve('屏東縣公告土地現值查詢.html');
 fs.writeFileSync(dest,page);
 fs.mkdirSync('dist',{recursive:true});
@@ -63,6 +64,31 @@ fs.writeFileSync('dist/index.html',page.replace('<body>','<body data-county="ena
   .replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:17168/county"));
 // Only public application code goes in this download. Never glob the working tree.
 const Zip=require('./vendor/jszip.min.js');
+// A Pages deployment is a standalone site. Only the county endpoint runs the Worker.
+const pagesDir='outputs/cloudflare/';
+fs.mkdirSync(pagesDir,{recursive:true});
+const pagesHtml=template.replace(/<!-- local-help -->[\s\S]*?<!-- \/local-help -->/g,'')
+  .replace('網頁版的查詢欄位及驗證資料經 Vercel 傳送到縣府，本機版直接連到縣府',
+    '本網站透過 Cloudflare 將查詢欄位和驗證資料傳至縣府')
+  .replace('<body>','<body data-county="enabled" data-cloud="true" data-host="pages">')
+  .replace(/\{\{(\w+)\}\}/g,(_,k)=>k==='code'?files.code.replace(read('src/local-link.js'),''):files[k]);
+const bundle=name=>'(()=>{const module={exports:{}};\n'+read('src/'+name+'.js')+'\nreturn module.exports;})()';
+const pagesFiles={
+  'index.html':pagesHtml,
+  '_worker.js':'const county='+bundle('county')+';\nconst core='+bundle('cloud-core')+
+    ';\nconst pages='+bundle('pages')+';\nconst towns='+JSON.stringify(towns)+
+    ';\nexport default pages.createWorker({createService:core.createService,county,towns});\n',
+  '_headers':"/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: frame-ancestors 'none'\n",
+  '_routes.json':JSON.stringify({version:1,include:['/api/county'],exclude:[]})
+};
+const pagesZip=new Zip();
+for(const [file,contents] of Object.entries(pagesFiles)){
+  fs.writeFileSync(pagesDir+file,contents);
+  pagesZip.file(file,contents);
+}
+pagesZip.generateAsync({type:'nodebuffer',compression:'DEFLATE'})
+  .then(data=>fs.writeFileSync('outputs/pingtung-pages.zip',data))
+  .catch(err=>{console.error(err);process.exitCode=1});
 const helper=new Zip();
 for(const file of ['src/desktop.js','src/county.js','data/sections.json','server.js']) helper.file(file,read(file));
 helper.file(path.basename(dest),page);

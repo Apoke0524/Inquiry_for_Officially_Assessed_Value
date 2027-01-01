@@ -16,8 +16,9 @@
   const customYears = new Map();
   const connected=document.body.dataset.county==='enabled';
   const cloud=document.body.dataset.cloud==='true';
+  const onPages=document.body.dataset.host==='pages';
   const tab=connected?crypto.randomUUID():null;
-  const local=cloud && location.origin==='https://pingtung-land-value.vercel.app'?LocalLink.create(tab):null;
+  const local=cloud && !onPages && location.origin==='https://pingtung-land-value.vercel.app'?LocalLink.create(tab):null;
   let connecting=false;
   let continuation,annualOnly=false;
   const direct=()=>typeof year==='string';
@@ -145,7 +146,7 @@
     const otherYear = !direct() && +day().slice(0,4) !== year+1911;
     const custom = customYears.has(year);
     $('intro').textContent=direct()?'使用內政部地政司連結的屏東縣政府查詢頁，支援當期與歷年。':'輔助比對地政司開放資料與屏東縣年度公告檔。';
-    $('privacy').textContent=direct()?(cloud?'原檔留在瀏覽器，查詢欄位及驗證資料經 Vercel 傳至縣府':'清單留在本機，只送出鄉鎮、段碼、地號、基期及驗證資料'):'檔案留在本機，只傳送縣市與段代碼';
+    $('privacy').textContent=direct()?(cloud?'原檔留在瀏覽器，查詢欄位及驗證資料經 '+(onPages?'Cloudflare':'Vercel')+' 傳至縣府':'清單留在本機，只送出鄉鎮、段碼、地號、基期及驗證資料'):'檔案留在本機，只傳送縣市與段代碼';
     renderRoute();
     $('sourceNote').textContent=direct()?'縣府要求驗證時，請依畫面輸入。可暫停後在原分頁續查。':'地政司 API 未標示年度，僅在兩方金額相同時填入現值。';
     show('yearNote',!connected || otherYear || custom);

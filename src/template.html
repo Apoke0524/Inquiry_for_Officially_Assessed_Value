@@ -54,6 +54,7 @@
     </div>
     <div class="workspace">
       <div id="yearNote" class="notice" hidden></div>
+      <!-- local-help -->
       <div id="route" hidden>
         <div class="routeLine">
           <span id="routeStatus" role="status"></span>
@@ -69,6 +70,7 @@
           <button id="returnCloud" class="link" type="button" hidden>改回雲端連線</button>
         </div>
       </div>
+      <!-- /local-help -->
       <div id="upload">
         <div id="drop">
           <svg class="fileart" aria-hidden="true" width="98" height="76" viewBox="0 0 98 76">
@@ -165,7 +167,9 @@
   <li>縣府直查預設查整份清單。超過 20 列時可另選抽樣試查，取有效且不重複的地號，先保留前 6 筆，再優先納入不同鄉鎮、子號和地段。試查只會匯出選中的土地及原列號。</li>
   <li>選「整份清單」查詢，其他欄位與工作表會隨清單匯出，結果新增在右側。複雜圖表、樞紐分析表等可能無法完整保留，請保留原檔。</li></ol>
   <h3>縣府直查</h3>
+  <!-- local-help -->
   <p>正式站若連線逾時，可選「使用本機連線」，啟動 Windows 工具後連線，再按「繼續查詢未完成地號」。此時查詢條件與驗證資料由這台電腦直接傳至縣府。關閉工具後請重新連線。電腦若無法連線，也可使用工具中的「獨立查詢.cmd」開啟獨立版，重新選取清單。</p>
+  <!-- /local-help -->
   <p>網站預設使用內政部地政司連結的縣府查詢頁。查不到或查詢中斷時，現值會留白。只有選擇「比對年檔」時才會使用地政司開放 API。</p>
   <p>依鄉鎮、段碼、地號和基期查詢<a href="https://www2.land.pthg.gov.tw/query/valueprice.jsp?menu=true&amp;type=P" target="_blank" rel="noopener">屏東縣政府查詢頁</a>。原檔與備註留在瀏覽器，網頁版的查詢欄位及驗證資料經 Vercel 傳送到縣府，本機版直接連到縣府。縣府要求驗證時，請看圖填寫，通過後會在有效期間內自動繼續。同段連號會合併查詢，重複地號會逐列填入。</p>
   <p>只讀取「公告土地現值」，單位為元／平方公尺。縣府回傳「當期」時照原樣顯示，另列查詢日期。指定歷年只採用該年 1 月的明確結果。資料供參考，如有疑義請向所轄地政事務所確認。</p>

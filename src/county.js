@@ -112,9 +112,11 @@ class CountySession {
     }
     if(image){
       const type=response.headers.get('content-type')?.split(';')[0];
-      const bytes=Buffer.from(await response.arrayBuffer());
+      const bytes=new Uint8Array(await response.arrayBuffer());
       check(/^image\/(?:jpeg|png|gif|jpg)$/i.test(type) && bytes.length>100 && bytes.length<200000,'縣府驗證圖未載入，請稍後再試。');
-      return 'data:'+type+';base64,'+bytes.toString('base64');
+      let image='';
+      for(let i=0;i<bytes.length;i+=8192) image+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      return 'data:'+type+';base64,'+btoa(image);
     }
     return response.text();
   }
