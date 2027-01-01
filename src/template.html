@@ -15,6 +15,7 @@
   <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m-1-9H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 1.9m0 3.2v.1"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 2v2m0 0a6 6 0 0 1 6 6c0 4.5 2 5 2 7H4c0-2 2-2.5 2-7a6 6 0 0 1 6-6Zm-2 16a2.4 2.4 0 0 0 4 0"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 4v2"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v2M3 18l2-6a2 2 0 0 1 2-1h14a1 1 0 0 1 1 1.5L20 19a2 2 0 0 1-2 1H5a2 2 0 0 1-2-2Z"/></symbol>
@@ -122,6 +123,16 @@
       </div>
       <div id="error" role="alert" hidden></div>
     </div>
+    <div id="alerts" class="alerts" role="group" aria-labelledby="alertHeading" hidden>
+      <div class="alertInfo">
+        <strong id="alertHeading"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>驗證碼桌面通知</strong>
+        <span id="alertStatus" role="status"></span>
+      </div>
+      <div class="alertActions">
+        <button type="button" class="link" id="alertTest" hidden>測試通知</button>
+        <button type="button" class="secondary" id="alertToggle" aria-describedby="alertStatus">開啟通知</button>
+      </div>
+    </div>
   </section>
   <section id="example" class="card examples">
     <div class="split"><h2>清單填寫範例</h2><div class="sampleLinks"><button id="template" class="link"><svg class="icon"><use href="#i-down"/></svg>Excel 範例</button><button id="csvTemplate" class="link"><svg class="icon"><use href="#i-down"/></svg>CSV 範例</button></div></div>
@@ -143,6 +154,9 @@
   <p>依鄉鎮、段碼、地號和基期查詢<a href="https://www2.land.pthg.gov.tw/query/valueprice.jsp?menu=true&amp;type=P" target="_blank" rel="noopener">屏東縣政府查詢頁</a>。原檔與備註留在瀏覽器，網頁版的查詢欄位及驗證資料經 Vercel 傳送到縣府，本機版直接連到縣府。縣府要求驗證時，請看圖填寫，通過後會在有效期間內自動繼續。同段連號會合併查詢，重複地號會逐列填入。</p>
   <p>只讀取「公告土地現值」，單位為元／平方公尺。縣府回傳「當期」時照原樣顯示，另列查詢日期。指定歷年只採用該年 1 月的明確結果。資料供參考，如有疑義請向所轄地政事務所確認。</p>
   <p>遇到限流、連線中斷或驗證尚未完成，可暫停後匯出部分結果，並在原分頁續查。關閉、重新整理或更換清單與基期會失去進度。</p>
+  <h3>驗證碼桌面通知</h3>
+  <p>使用縣府直查時，按「開啟通知」並在瀏覽器選「允許」。先按「測試通知」確認可以收到。請保留查詢分頁，切到 Excel 或其他分頁時，如需輸入驗證碼，點桌面提醒即可回到原分頁。正在看查詢頁時，驗證碼直接顯示在頁面內。</p>
+  <p>通知只顯示查詢進度及輸入提示。按「關閉通知」可停止提醒。若未看到通知，請檢查瀏覽器的網站通知權限、電腦的通知設定和勿擾模式。即使未開啟通知，仍可回到頁面輸入驗證碼。</p>
   <h3>年度檔查詢（免驗證）</h3>
   <p>在瀏覽器內使用選定年度的公告檔，地號不會送出。檔案反映發布時的資料，可能與之後的變更有差異。若當年檔案尚未取得，請選「縣府直查 · 當期」。需要最新結果時，請勿以往年檔案代替。</p>
   <h3>開放資料比對</h3>

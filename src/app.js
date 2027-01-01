@@ -23,7 +23,31 @@
   const periodTitle=()=>year==='current'?'當期':period()+'年';
   let view,mode='batch',year,book,sheet,header,records=[],results=[],page=0,task;
   let trialMode=false;
+  let alerts, alertsEnabled=false;
+  function focusAnswer() {
+    if ($('verify').hidden) return;
+    if ($('guide').open) $('guide').close();
+    $('answer').focus();
+  }
+  function renderAlerts({enabled,permission,requesting,message}) {
+    alertsEnabled=enabled;
+    const toggle=$('alertToggle');
+    const supported=permission!=='unsupported';
+    show('alertToggle',supported);
+    show('alertTest',enabled);
+    toggle.disabled=requesting;
+    toggle.textContent=requesting?'等待授權…':enabled?'關閉通知':permission==='denied'?'重新檢查':'開啟通知';
+    const hint=!supported?'請用支援桌面通知的瀏覽器開啟本機或 HTTPS 網站。仍可在此頁輸入驗證碼。':
+      permission==='denied'?'通知已封鎖。請在網址列的網站設定中允許通知，再按「重新檢查」。':
+      requesting?'請在瀏覽器的通知提示中選擇「允許」。':
+      message || (enabled?'已開啟。請保留此分頁，收到通知後點一下即可回來繼續查詢。':
+        '切到 Excel 或其他分頁時，提醒你回來輸入驗證碼。');
+    if ($('alertStatus').textContent!==hint) $('alertStatus').textContent=hint;
+  }
   if(connected) {
+    alerts=VerificationAlerts.create({win:window,doc:document,tab,focusAnswer,onState:renderAlerts});
+    click('alertToggle',()=>alertsEnabled?alerts.disable():alerts.enable());
+    click('alertTest',()=>alerts.test());
     const group=document.createElement('optgroup');
     group.label='屏東縣政府查詢系統';
     group.append(new Option('縣府直查 · 當期','current'));
@@ -70,6 +94,7 @@
     annualOnly=/^file\d{3}$/.test(next);
     year=annualOnly?+next.slice(4):connected && /^(?:current|pt\d{3})$/.test(next)?next:+next;
     $('year').value=String(next);
+    show('alerts',connected && direct());
     const otherYear = !direct() && +day().slice(0,4) !== year+1911;
     const custom = customYears.has(year);
     $('intro').textContent=direct()?'使用內政部地政司連結的屏東縣政府查詢頁，支援當期與歷年。':'輔助比對地政司開放資料與屏東縣年度公告檔。';
@@ -309,6 +334,7 @@
     signal.throwIfAborted();
     return new Promise((resolve,reject)=>{
       const clear=()=>{
+        alerts.clear();
         signal.removeEventListener('abort',abort);
         $('refresh').onclick=$('verify').onsubmit=null;
         $('answer').value='';
@@ -328,7 +354,9 @@
         }
         clear();resolve({answer});
       };
-      show('verify'); $('answer').focus();
+      show('verify');
+      alerts.begin($('progress').value,$('progress').max);
+      if (!document.hidden && document.hasFocus()) $('answer').focus();
     });
   }
   async function lookup(spec,signal) {
@@ -357,7 +385,7 @@
       }});
     } catch(e) {
       reason=signal.aborted?'已暫停。':e.name==='Error'?e.message:cloud?'連線中斷或逾時，請稍後續查。':'連線中斷或逾時，請確認本機查詢視窗仍開啟。';
-    } finally {task=null}
+    } finally {alerts.clear();task=null}
     const pending=results.filter(r=>!r.done);
     for(const r of pending) r.status='尚未完成，可續查';
     const found=results.filter(r=>r.value!=null).length;

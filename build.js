@@ -51,7 +51,7 @@ for(const [year,source] of Object.entries(sources)) {
 }
 const files = {
   'theme':read('src/style.css'), 'landscape':read('src/landscape.svg'),
-  'code':['vendor/exceljs.min.js','vendor/jszip.min.js','src/land.js','src/batch.js','src/annual.js','src/workbook.js','src/app.js'].map(f=>read(f).replace(/\/\/# sourceMappingURL=.*/g,'')).join('\n;\n').replace(/<\/script/gi,'<\\/script'),
+  'code':['vendor/exceljs.min.js','vendor/jszip.min.js','src/land.js','src/batch.js','src/annual.js','src/workbook.js','src/notifications.js','src/app.js'].map(f=>read(f).replace(/\/\/# sourceMappingURL=.*/g,'')).join('\n;\n').replace(/<\/script/gi,'<\\/script'),
   'license':read('vendor/LICENSE')+'\n'+read('vendor/JSZIP-LICENSE'),
   'db':JSON.stringify({towns,years}).replace(/</g,'\\u003c')
 };
