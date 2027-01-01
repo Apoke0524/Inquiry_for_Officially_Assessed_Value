@@ -71,6 +71,13 @@
         </div>
       </div>
       <!-- /local-help -->
+      <section id="queueBox" hidden aria-label="併查清單">
+        <div class="split"><strong id="queueInfo" role="status"></strong>
+          <button type="button" class="link" id="queueClear">清空併查清單</button></div>
+        <ol id="queueFiles" aria-label="已加入的檔案與工作表"></ol>
+        <p id="queueHint"></p>
+        <button type="button" class="primary" id="queueGo">合併查詢</button>
+      </section>
       <div id="upload">
         <div id="drop">
           <svg class="fileart" aria-hidden="true" width="98" height="76" viewBox="0 0 98 76">
@@ -85,6 +92,7 @@
           <p>支援 .xlsx、.csv，保留原有欄位並匯出 Excel</p>
           <button class="primary" id="pick"><svg class="icon"><use href="#i-folder"/></svg>選擇清單檔案</button>
           <input type="file" id="file" accept=".xlsx,.csv" hidden>
+          <p id="queueTip" hidden>有多份清單時，請逐份選檔，核對欄位後按「加入併查清單」。</p>
         </div>
         <div class="under"><span><svg class="icon"><use href="#i-lock"/></svg><span id="privacy">原檔留在瀏覽器</span></span>
           <button class="link" id="demo">直接試用範例 <span aria-hidden="true">→</span></button></div>
@@ -100,7 +108,13 @@
           <span id="scopeNote"></span>
         </div>
         <div id="preview" class="tablewrap"></div>
-        <div class="split bottom"><span id="recordCount"></span><button class="primary" id="run">開始批次查詢</button></div>
+        <div class="split bottom">
+          <span id="recordCount"></span>
+          <div class="queueButtons">
+            <button class="secondary" id="queueAdd" type="button" hidden>加入併查清單</button>
+            <button class="primary" id="run">開始批次查詢</button>
+          </div>
+        </div>
       </div>
       <form id="single" hidden>
         <h2>輸入屏東縣土地資料</h2>
@@ -115,16 +129,25 @@
         <div class="split bottom"><span id="lotPreview" aria-live="polite">母號、子號各補足四碼。沒有子號請保留 0000。</span><button class="primary"><svg class="icon"><use href="#i-find"/></svg>查詢現值</button></div>
       </form>
       <div id="busy" hidden><h2 id="progressText" role="status"></h2><progress id="progress"></progress>
+        <p class="runTotals" id="liveTotals" hidden></p>
         <form id="verify" hidden>
           <h2>請輸入屏東縣政府驗證碼</h2>
-          <p>英文字母不分大小寫，若圖片是算式，請填計算結果。</p>
-          <div class="verifyRow"><img id="challenge" alt="縣府圖形驗證碼"><button type="button" class="link" id="refresh">換一張</button></div>
-          <div class="verifyRow"><input id="answer" type="text" aria-label="驗證碼" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="輸入驗證碼" required><button class="primary">確認並續查</button></div>
+          <p id="verifyHelp">英文字母不分大小寫。若圖片是算式，請填計算結果。輸入後可按 Enter 送出。</p>
+          <img id="challenge" alt="縣府圖形驗證碼">
+          <div class="verifyRow verifyActions">
+            <button type="button" class="link" id="challengeSize" aria-controls="challenge">原始大小</button>
+            <button type="button" class="link" id="refresh">換一張</button>
+          </div>
+          <div class="verifyRow">
+            <input id="answer" type="text" aria-label="驗證碼" aria-describedby="verifyHelp verifyNote" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="6" placeholder="輸入驗證碼" enterkeyhint="send" required>
+            <button type="submit" class="primary">確認並續查</button>
+          </div>
           <p id="verifyNote" role="alert"></p>
         </form>
         <button class="link" id="cancel">取消查詢</button></div>
       <div id="result" hidden>
-        <div class="split"><h2 id="summary"></h2><button id="export" class="primary"><svg class="icon"><use href="#i-down"/></svg>下載核對結果</button></div>
+        <div class="split"><h2 id="summary"></h2><button id="export" class="primary"><svg class="icon"><use href="#i-down"/></svg><span id="exportLabel">下載核對結果</span></button></div>
+        <p class="runTotals" id="runTotals" hidden></p>
         <div class="notice" id="warning"></div>
         <button class="primary" id="resume" hidden>繼續查詢未完成地號</button>
         <div class="split controls">
@@ -156,7 +179,7 @@
     <div class="tablewrap" id="examples"></div>
     <p>地號 879 會轉為 0879-0000。Excel 地號欄請設為「文字」，避免轉成日期。地段若有小段，請填完整名稱或另列小段。</p>
   </section>
-  <footer><span id="sourceNote">查詢前請確認來源與基期。</span><button class="link" id="sources">資料來源與限制</button></footer>
+  <footer><span id="sourceNote">查詢前請確認來源與基期。</span><div class="footLinks"><!-- print-ocr --><button class="link" id="sources">資料來源與限制</button></div></footer>
 </main>
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="split"><h2 id="guideHeading">使用說明與資料來源</h2><button class="close" aria-label="關閉">×</button></div>
@@ -166,6 +189,9 @@
   <li>段碼依鄉鎮市和段名自動查找。母號、子號各補足四碼，沒有子號時會帶入 0000。可以把 427-13 填在同一格，或分欄輸入母號 427、子號 13，查詢地號都是 0427-0013。</li>
   <li>縣府直查預設查整份清單。超過 20 列時可另選抽樣試查，取有效且不重複的地號，先保留前 6 筆，再優先納入不同鄉鎮、子號和地段。試查只會匯出選中的土地及原列號。</li>
   <li>選「整份清單」查詢，其他欄位與工作表會隨清單匯出，結果新增在右側。複雜圖表、樞紐分析表等可能無法完整保留，請保留原檔。</li></ol>
+  <h3>多檔併查</h3>
+  <p>批次查詢會顯示縣府回覆的查詢組數、人工送出與中途重驗次數。每次送出驗證答案都計入人工送出。收到首組地價回覆後，若再次要求驗證，會列為中途重驗。換圖及答錯重試不另計重驗。</p>
+  <p>選「縣府直查」及同一基期，逐份匯入並核對工作表、標題列和地號。每份都使用「整份清單」，按「加入併查清單」。全部加入後按「合併查詢」，相同地號只查一次。下載的 ZIP 內，每份清單各有一份 Excel，保留原列順序。清空併查清單後可更換基期或改查單筆。</p>
   <h3>縣府直查</h3>
   <!-- local-help -->
   <p>正式站若連線逾時，可選「使用本機連線」，啟動 Windows 工具後連線，再按「繼續查詢未完成地號」。此時查詢條件與驗證資料由這台電腦直接傳至縣府。關閉工具後請重新連線。電腦若無法連線，也可使用工具中的「獨立查詢.cmd」開啟獨立版，重新選取清單。</p>
@@ -175,6 +201,7 @@
   <p>只讀取「公告土地現值」，單位為元／平方公尺。縣府回傳「當期」時照原樣顯示，另列查詢日期。指定歷年只採用該年 1 月的明確結果。資料供參考，如有疑義請向所轄地政事務所確認。</p>
   <p>遇到限流、連線中斷或驗證尚未完成，可暫停後匯出部分結果，並在原分頁續查。關閉、重新整理或更換清單與基期會失去進度。</p>
   <h3>驗證碼桌面通知</h3>
+  <p>驗證圖預設放大。按「原始大小」或「放大圖片」即可切換。看不清楚時可按「換一張」。請自行輸入答案，再按 Enter 或「確認並續查」。</p>
   <p>使用縣府直查時，按「開啟通知」並在瀏覽器選「允許」。先按「測試通知」確認可以收到。請保留查詢分頁，切到 Excel 或其他分頁時，如需輸入驗證碼，點桌面提醒即可回到原分頁。正在看查詢頁時，驗證碼直接顯示在頁面內。</p>
   <p>通知只顯示查詢進度及輸入提示。按「關閉通知」可停止提醒。若未看到通知，請檢查瀏覽器的網站通知權限、電腦的通知設定和勿擾模式。即使未開啟通知，仍可回到頁面輸入驗證碼。</p>
   <h3>年度檔查詢（免驗證）</h3>

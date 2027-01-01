@@ -18,7 +18,7 @@ const cookie='session=privateCookie';
 const bundle=readFileSync(join(__dirname,'../outputs/cloudflare/_worker.js')).toString('base64');
 test('Pages release needs no loopback tool and only routes county requests to the Worker',async()=>{
   const zip=await Zip.loadAsync(readFileSync(join(__dirname,'../outputs/pingtung-pages.zip')),{checkCRC32:true});
-  assert.deepEqual(Object.keys(zip.files).sort(),['_headers','_routes.json','_worker.js','index.html']);
+  assert.deepEqual(Object.keys(zip.files).sort(),['_headers','_routes.json','_worker.js','index.html','print-ocr.html']);
   const html=await zip.file('index.html').async('string');
   assert.match(html,/data-host="pages"/);
   assert.match(html,/connect-src 'self' https:\/\/openapi\.moi\.gov\.tw;/);
@@ -26,6 +26,21 @@ test('Pages release needs no loopback tool and only routes county requests to th
   assert.deepEqual(JSON.parse(await zip.file('_routes.json').async('string')),
     {version:1,include:['/api/county'],exclude:[]});
   assert.ok((await zip.file('_worker.js').async('base64'))===bundle);
+});
+test('Pages keeps print OCR isolated and ships the model in one offline asset',async()=>{
+  const zip=await Zip.loadAsync(readFileSync(join(__dirname,'../outputs/pingtung-pages.zip')));
+  const html=await zip.file('index.html').async('string');
+  const demo=await zip.file('print-ocr.html').async('string');
+  assert.ok(html.includes('href="/print-ocr" target="_blank" rel="noopener noreferrer"'));
+  assert.ok(!/Tesseract|wasm-unsafe-eval|worker-src|<script[^>]*src=/.test(html));
+  assert.ok(demo.includes("connect-src 'none'") && demo.includes("worker-src blob:"));
+  assert.ok(demo.includes('Tesseract.createWorker') && demo.includes('tesseract.js 7.0.0'));
+  assert.ok(!/\{\{\w+\}\}|\/api\/county|id="challenge"|id="answer"|<input|<script[^>]*src=/.test(demo));
+  for (const id of ['language','engine']) {
+    const start=demo.indexOf('id="'+id+'">');
+    assert.ok(start>0 && demo.indexOf('</script>',start)-start>1000000);
+  }
+  assert.ok(['queueAdd','queueGo','challengeSize','verify','runTotals'].every(id=>html.includes('id="'+id+'"')));
 });
 async function load(){
   return (await import('data:text/javascript;base64,'+bundle+'#'+randomUUID())).default;

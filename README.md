@@ -11,6 +11,15 @@
 
 縣府直查經由本專案的伺服器連到屏東縣政府表單。縣府要求重新驗證、維護或查無明確結果時，程式不會從其他來源補上金額。點結果的段碼可開啟對應的官方來源，點地號可複製手查格式。
 
+## 多份 Excel 一起查
+
+1. 在「縣府直查」選定同一基期。逐份選擇 Excel 或 CSV，核對工作表、標題列及地號，使用「整份清單」並按「加入併查清單」。
+2. 核對檔名、列數及有效地號數，按「合併查詢」。同一鄉鎮和段碼的相同地號只查一次，連續母號或同母號連續子號可合併查詢。只依指定地號和基期回填。查詢中可暫停，留在同一分頁續查。
+3. 需要驗證時，圖片預設放大，按「原始大小」可以切換。請自行判讀，輸入英數字或算式結果後按 Enter。驗證次數由頁面計數，不會儲存驗證碼或圖片。由於縣府可能要求重新驗證，合併後仍可能多次提示。
+4. 下載「併查結果 ZIP」，解壓縮後每份清單各有一份結果 Excel。其他工作表也可能包含原始資料，分享前請先檢查。請保留原檔。
+
+正式站頁尾另有[印刷地號辨識測試](https://pingtung-land-value.pages.dev/print-ocr)。測試頁內嵌 Tesseract.js 7 和英文模型，可選 6 或 36 個合成地號與三種清晰度。載入後辨識只在瀏覽器內執行，測試頁不存取工作簿或縣府驗證圖。一般查詢不載入辨識套件。
+
 ## 正式站與免費額度
 
 正式站部署於 Cloudflare Pages。瀏覽器讀取清單，只把查詢用的鄉鎮代碼、段碼、地號、基期和必要的驗證資料經 Cloudflare 送往縣府。原檔、檔名及備註留在使用者的瀏覽器。無需個人電腦常開來維持網站運作。進行中的批次由瀏覽器控制，關機、重新整理或關閉分頁會失去進度。
@@ -19,7 +28,7 @@
 
 ## 更新 Cloudflare Pages
 
-1. 執行 `npm test`，確定建置及測試完成。上傳檔為 `outputs/pingtung-pages.zip`，只含 `index.html`、`_worker.js`、`_routes.json` 與 `_headers`。勿上傳整個工作資料夾。
+1. 執行 `npm test`，確定建置及測試完成。上傳檔為 `outputs/pingtung-pages.zip`，只含 `index.html`、`print-ocr.html`、`_worker.js`、`_routes.json` 與 `_headers`。勿上傳整個工作資料夾。
 2. 既有專案 `pingtung-land-value` 已設定 Production 的加密 Secret `COUNTY_SESSION_SECRET`。若建立新站，請先使用下方指令產生獨立的 64 位十六進位隨機值，設為 [Secret](https://developers.cloudflare.com/pages/functions/bindings/#secrets)。不可放入程式、壓縮包或 Git。更新金鑰後重新部署，舊的驗證狀態會失效。
 3. 使用 [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) 在原專案選 Create deployment → Production，上傳 ZIP。此站未啟用 GitHub 自動部署，推送程式後需要另行發布。核對新網址的當期試查、實際金額與 Excel 匯出，通知功能需在新網域重新授權。
 

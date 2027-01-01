@@ -49,6 +49,14 @@ p,footer,.under,.bottom,.controls,.pager{color:var(--muted)}
 .fileart{margin-bottom:7px}
 #drop h2{font-size:22px}
 #drop p{margin:4px 0 18px;font-size:15px}
+#drop #queueTip{margin:14px 0 0}
+#queueBox{padding:15px 18px;background:#f2f8f2;border:1px solid #d2e4d6;border-radius:12px;margin:0 0 20px}
+#queueBox .split,.queueButtons{display:flex;flex-wrap:wrap;gap:10px}
+#queueFiles{margin:8px 0;padding-left:24px;max-height:190px;overflow:auto;overflow-wrap:anywhere}
+#queueFiles li{padding:3px 0}
+#queueFiles button{margin-left:10px;padding:4px 6px;font-size:15px}
+#queueHint{font-size:15px}
+#queueGo{margin-top:10px}
 .primary,.secondary{border-radius:9px;min-height:46px;line-height:1.4;padding:12px 24px;white-space:nowrap;font-size:17px}
 .primary{background:var(--green);color:#fff;box-shadow:0 2px 3px #17382914}
 .primary:not(:disabled):hover{background:#0e4b37}
@@ -76,7 +84,9 @@ td{border-top:1px solid #e7ece6}
 th{white-space:nowrap;background:#f1f5ef;color:#3c594e;font-weight:650;font-size:15px}
 td:last-child{color:var(--muted)}
 tr:hover td{background:#f8faf6}
-footer{font-size:14px;padding:21px 3px 30px}
+footer{font-size:14px;padding:21px 3px 30px;gap:12px;flex-wrap:wrap}
+.footLinks{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;justify-content:center}
+.runTotals{font-size:15px;color:var(--muted);margin:10px 0;line-height:1.7;font-variant-numeric:tabular-nums}
 .fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:14px 0 23px}
 .fields label{font-size:15px;color:var(--muted)}
 .fields label>*{display:block;margin-top:6px;font-size:16px}
@@ -105,8 +115,10 @@ footer{font-size:14px;padding:21px 3px 30px}
 #busy:has(#verify:not([hidden])){padding:4px 0}
 #verify{margin:0 auto 18px;max-width:510px;background:#f6faf5;padding:22px 16px 14px;border:1px solid #c9decb;border-radius:14px}
 #verify p{margin:5px 0 0;font-size:15px}
-.verifyRow{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px auto}
-#challenge{width:175px;max-width:63%;border-radius:4px}
+.verifyRow{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px auto 14px;flex-wrap:wrap}
+.verifyActions{margin:0 auto}
+.verifyActions button{padding:8px;min-height:44px}
+#challenge{display:block;max-width:100%;height:auto;margin:14px auto 0;border-radius:4px}
 #verify #answer{width:180px;font-size:21px;letter-spacing:2px;height:48px}
 #verify #answer::placeholder{font-size:16px;letter-spacing:0}
 #verifyNote{color:#923a19;font-weight:600}
@@ -178,6 +190,8 @@ dialog li{margin-block:6px}
   .fields.meta{grid-template-columns:2fr 1fr}
   .bottom{align-items:stretch;gap:14px}
   .bottom .primary,#export,#result .bottom>*{width:100%;justify-content:center}
+  .queueButtons,.queueButtons button,#queueGo{width:100%}
+  #queueFiles button,#queueClear{min-height:40px}
   .split{gap:10px}
   .tablewrap table{min-width:600px}
   #examples table{min-width:0;font-size:14px}
@@ -198,6 +212,7 @@ dialog li{margin-block:6px}
   dialog{padding:20px}
 }
 @media(max-width:480px){
+  #verify #answer,#verify .primary{width:100%}
   .hero p{max-width:100%;font-size:14px}
   .landscape{width:32%;bottom:59px}
   h1{font-size:26px;letter-spacing:0}

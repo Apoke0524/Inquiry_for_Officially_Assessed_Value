@@ -67,7 +67,17 @@ const Zip=require('./vendor/jszip.min.js');
 // A Pages deployment is a standalone site. Only the county endpoint runs the Worker.
 const pagesDir='outputs/cloudflare/';
 fs.mkdirSync(pagesDir,{recursive:true});
+// The optional OCR demo is a separate static page. No model, worker or
+// sample is loaded by the county form. All model bytes are bundled locally.
+const ocrFiles={
+  notices:read('vendor/ocr/LICENSES'),
+  library:read('vendor/ocr/tesseract.min.js'),
+  engine:zlib.gunzipSync(fs.readFileSync('vendor/ocr/worker.js.gz')).toString('base64'),
+  language:fs.readFileSync('vendor/ocr/eng.traineddata.gz').toString('base64')
+};
+const ocrDemo=read('src/print-ocr.html').replace(/\{\{(\w+)\}\}/g,(_,k)=>ocrFiles[k]);
 const pagesHtml=template.replace(/<!-- local-help -->[\s\S]*?<!-- \/local-help -->/g,'')
+  .replace('<!-- print-ocr -->','<a class="link" href="/print-ocr" target="_blank" rel="noopener noreferrer">印刷地號辨識測試 <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>')
   .replace('網頁版的查詢欄位及驗證資料經 Vercel 傳送到縣府，本機版直接連到縣府',
     '本網站透過 Cloudflare 將查詢欄位和驗證資料傳至縣府')
   .replace('<body>','<body data-county="enabled" data-cloud="true" data-host="pages">')
@@ -75,6 +85,7 @@ const pagesHtml=template.replace(/<!-- local-help -->[\s\S]*?<!-- \/local-help -
 const bundle=name=>'(()=>{const module={exports:{}};\n'+read('src/'+name+'.js')+'\nreturn module.exports;})()';
 const pagesFiles={
   'index.html':pagesHtml,
+  'print-ocr.html':ocrDemo,
   '_worker.js':'const county='+bundle('county')+';\nconst core='+bundle('cloud-core')+
     ';\nconst pages='+bundle('pages')+';\nconst towns='+JSON.stringify(towns)+
     ';\nexport default pages.createWorker({createService:core.createService,county,towns});\n',

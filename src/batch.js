@@ -38,10 +38,13 @@
 
   // A range may include additional sublots in the portal's response.
   // Only the exact eight-digit identifiers in the user's list are consumed.
-  function adjacent(a,b) {
+  function adjacent(a,b,start) {
     if (a.key !== b.key) return false;
-    if (a.lotId.endsWith('0000')) return b.lotId-a.lotId === 10000;
-    return a.lotId.slice(0,4) === b.lotId.slice(0,4) && b.lotId-a.lotId === 1;
+    if (a.lotId.endsWith('0000') && b.lotId.endsWith('0000')) return b.lotId-a.lotId === 10000;
+    // Child 0000 may precede 0001 only when the entire group has one parent.
+    // A range of consecutive main numbers must end at a main number.
+    const parent=b.lotId.slice(0,4);
+    return start.lotId.slice(0,4)===parent && a.lotId.slice(0,4)===parent && b.lotId-a.lotId===1;
   }
 
   function check(entries, row, expected) {
@@ -84,10 +87,11 @@
           continue;
         }
         const result = data.issue ? {status:data.issue} : check(entries,row,expected);
-        for (const copy of lots.get(key+row.lotId)) {
+        const copies = lots.get(key+row.lotId);
+        for (const copy of copies) {
           Object.assign(copy,{date:data.date,done:true,value:null},result);
         }
-        progress(++done,lots.size);
+        progress(++done,lots.size,copies);
       }
       // A truncated range is not proof of absence. Retry each missing lot once.
       for (const row of missing) await query([row]);
@@ -95,7 +99,7 @@
 
     for (let start=0;start<pending.length;) {
       let end = start+1;
-      while (end<pending.length && end-start<6 && adjacent(pending[end-1],pending[end])) ++end;
+      while (end<pending.length && end-start<6 && adjacent(pending[end-1],pending[end],pending[start])) ++end;
       await query(pending.slice(start,end));
       start = end;
     }

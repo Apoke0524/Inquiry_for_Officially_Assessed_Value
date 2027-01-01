@@ -26,6 +26,12 @@
   const periodTitle=()=>year==='current'?'當期':period()+'年';
   let view,mode='batch',year,book,sheet,header,records=[],results=[],page=0,task;
   let trialMode=false;
+  // Counters survive a pause in this tab. No image or answer is retained here.
+  let totals;
+  function updateTotals() {
+    const text='縣府回覆 '+count(totals.groups)+' 組　·　人工送出 '+count(totals.manual)+' 次　·　中途重驗 '+count(totals.again)+' 次';
+    $('liveTotals').textContent=$('runTotals').textContent=text;
+  }
   let alerts, alertsEnabled=false;
   function focusAnswer() {
     if ($('verify').hidden) return;
@@ -112,19 +118,123 @@
       if(view==='result' && !$('resume').hidden) $('warning').textContent='已切換至雲端，請按下方按鈕繼續查詢剩餘地號。';
     });
   }
+
+  // Keep each workbook and its row numbers in this tab. Only query rows
+  // are combined, so Batch.run can resolve duplicates across files.
+  const queue=[];
+  let packing=false;
+  function queueView() {
+    const queued=queue.length>0, result=view==='result', mapping=view==='mapping';
+    $('manual').disabled=$('year').disabled=view==='busy'||queued;
+    $('scope').disabled=queued;
+    show('queueTip',direct() && !queued);
+    show('run',!queued);
+    show('queueBox',queued && view!=='busy');
+    show('queueGo',queued && view==='upload');
+    show('back',!queued);
+    $('exportLabel').textContent=queued?'下載併查結果 ZIP':'下載核對結果';
+    $('restart').textContent=queued?'返回併查清單':'換一份清單';
+    $('queueFiles').replaceChildren();
+    if(!queued || view==='busy')return;
+    const ids=new Set();
+    let rows=0,invalid=0;
+    for(const item of queue){
+      rows+=item.records.length;
+      invalid+=item.invalid;
+      item.keys.forEach(key=>ids.add(key));
+      const li=document.createElement('li');
+      li.textContent=item.name+' · '+item.sheet.name+' · '+count(item.records.length)+' 列';
+      if(item.invalid)li.append('（'+count(item.invalid)+' 列需核對）');
+      if(!result){
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.className='link';
+        remove.textContent='移除';
+        remove.setAttribute('aria-label','移除 '+item.name+' 的 '+item.sheet.name);
+        remove.onclick=()=>{
+          queue.splice(queue.indexOf(item),1);
+          message();
+          queueView();
+        };
+        li.append(remove);
+      }
+      $('queueFiles').append(li);
+    }
+    $('queueInfo').textContent='併查清單 · '+periodTitle()+' · '+queue.length+' 份 · '+count(rows)+' 列 · '+count(ids.size)+' 個有效地號';
+    $('queueHint').textContent=(result?'結果按檔案編號及原列號排列。下載 ZIP 可取得每份 Excel。':
+      mapping?'目前預覽的工作表尚未加入。請確認後加入，或按「更換檔案」略過。':
+      '可繼續加入其他檔案，或合併查詢。重複地號只查一次。')+
+      (invalid?' 有 '+count(invalid)+' 列無法辨識，會保留原列並標示原因。':'')+
+      ' 匯出時會保留原活頁簿的其他工作表。清空併查清單後可更換基期或改查單筆。';
+  }
+  click('queueAdd',()=>{
+    if(view!=='mapping'||mode!=='batch'||!direct()||trialMode||!records.length||!sheet)return;
+    if(queue.some(item=>item.year!==year))return message('請核對併查清單的基期。');
+    const keys=new Set();
+    let invalid=0;
+    for(const row of records){
+      const match=Land.resolve(towns,row);
+      if(match.error)invalid++;
+      else keys.add(match.key+match.lotId);
+    }
+    if(!keys.size)return message('這張工作表沒有可查詢的地號。請修正欄位對應、鄉鎮、地段或地號後再加入。');
+    queue.push({year,book,sheet,header,records,keys,invalid,name:$('filename').textContent});
+    reset();
+  });
+  click('queueClear',()=>{
+    if(view==='busy'||packing)return;
+    if(view==='result' && !confirm('清空後，查詢結果與進度都會移除。需要留存時請先下載 ZIP。確定清空？'))return;
+    queue.length=0;
+    if(view==='mapping'){message();queueView()}else reset();
+  });
+  click('queueGo',()=>{
+    if(view!=='upload'||!queue.length||mode!=='batch'||!direct()||queue.some(item=>item.year!==year))return;
+    trialMode=false;
+    const merged=queue.flatMap((file,fileIndex)=>file.records.map(row=>({...row,fileIndex})));
+    return runDirect(merged);
+  });
+  async function queueExport(){
+    if(packing||view!=='result'||!queue.length)return;
+    packing=true;
+    $('exportLabel').textContent='正在打包…';
+    const controls=['queueClear','restart','resume','export'];
+    for(const id of controls)$(id).disabled=true;
+    const suffix='_縣府現值_'+periodTitle()+'_'+day();
+    try {
+      message();
+      const zip=new JSZip(),byFile=queue.map(()=>[]);
+      for(const row of results)byFile[row.fileIndex].push(row);
+      for(const [i,file] of queue.entries()){
+        if(byFile[i].length!==file.records.length)throw Error('Row count mismatch');
+        const bytes=await Sheets.output(file.book,file.sheet,file.header,byFile[i]);
+        const stem=Array.from(file.name.replace(/\.(xlsx|csv)$/i,'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')).slice(0,90).join('');
+        zip.file(String(i+1).padStart(2,'0')+'_'+stem+suffix+'.xlsx',bytes);
+      }
+      download(await zip.generateAsync({type:'uint8array'}),'併查'+queue.length+'份'+suffix+'.zip');
+    }catch{message('無法打包併查結果。請確認工作表可在右側新增欄位。')}
+    finally{
+      packing=false;
+      $('exportLabel').textContent='下載併查結果 ZIP';
+      for(const id of controls)$(id).disabled=false;
+    }
+  }
   function panel(id) {
     message();
     view=id;
+    show('liveTotals',false);
+    show('runTotals',id==='result' && direct() && mode==='batch');
     ['upload','single','busy','mapping','result'].forEach(x=>show(x,x===id));
     show('example',id==='upload');
     for (const key of ['batch','manual']) {
       $(key).disabled = id==='busy';
       $(key).setAttribute('aria-pressed',String(key===mode));
     }
-    $('year').disabled=id==='busy';
+    queueView();
     if(local) show('route',direct() && view!=='busy');
   }
   function reset() {
+    if(packing)return;
+    if(queue.length && view==='result' && !confirm('返回後會保留併查清單，並移除查詢結果與進度。需要留存時請先下載 ZIP。確定返回？'))return;
     book=sheet=null;
     records=[]; results=[];
     $('file').value='';
@@ -132,7 +242,7 @@
     ['sheet','fields','preview','matches'].forEach(id=>$(id).replaceChildren());
     panel('upload');
   }
-  click('manual',()=>{if(mode!=='manual'){mode='manual';panel('single')}});
+  click('manual',()=>{if(mode!=='manual' && !queue.length){mode='manual';panel('single')}});
   click('batch',()=>{if(mode!=='batch'){mode='batch';panel(book?'mapping':'upload');if(book) preview()}});
   for(const button of document.querySelectorAll('.reset')) button.onclick=reset;
   for(const button of document.querySelectorAll('dialog .close')) button.onclick=()=>button.closest('dialog').close();
@@ -143,6 +253,7 @@
     year=annualOnly?+next.slice(4):connected && /^(?:current|pt\d{3})$/.test(next)?next:+next;
     $('year').value=String(next);
     show('alerts',connected && direct());
+    show('queueTip',direct() && !queue.length);
     const otherYear = !direct() && +day().slice(0,4) !== year+1911;
     const custom = customYears.has(year);
     $('intro').textContent=direct()?'使用內政部地政司連結的屏東縣政府查詢頁，支援當期與歷年。':'輔助比對地政司開放資料與屏東縣年度公告檔。';
@@ -167,6 +278,7 @@
     if (view==='mapping') preview();
   }
   on('year','change',()=>{
+    if(queue.length){$('year').value=String(year);return}
     if ($('year').value!=='add') return changeYear($('year').value);
     $('year').value=annualOnly?'file'+year:String(year);
     $('csv').value='';
@@ -199,7 +311,7 @@
   });
 
   function download(buffer,name) {
-    const type=name.endsWith('.csv')?'text/csv;charset=utf-8':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const type=name.endsWith('.zip')?'application/zip':name.endsWith('.csv')?'text/csv;charset=utf-8':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     const href=URL.createObjectURL(new Blob([buffer],{type}));
     const a=document.createElement('a');
     a.download=name;a.href=href;a.click();
@@ -227,7 +339,12 @@
   table('examples',sample[0],sample.slice(1));
   click('template',async()=>download(await Sheets.sample(sample),'屏東縣土地清單範例.xlsx'));
   click('csvTemplate',()=>download('\uFEFF'+sample.map(row=>row.join(',')).join('\r\n')+'\r\n','屏東縣土地清單範例.csv'));
-  click('demo',async()=>openBook(await Sheets.sample(sample),'屏東縣土地清單範例.xlsx'));
+  click('demo',async()=>{
+    if(view!=='upload')return;
+    busy('正在準備範例清單…');
+    try{await openBook(await Sheets.sample(sample),'屏東縣土地清單範例.xlsx')}
+    catch{reset();message('無法載入範例，請再試一次。')}
+  });
   click('pick',()=>$('file').click());
   click('drop',e=>{if(!e.target.closest('button,input')) $('file').click()});
   on('file','change',()=>selectFile($('file').files[0]));
@@ -237,15 +354,16 @@
   on('drop','dragleave',()=>$('drop').classList.remove('over'));
   on('drop','drop',e=>{
     e.preventDefault();$('drop').classList.remove('over');
-    if (e.dataTransfer.files.length!==1) return message('一次請選擇一份清單。');
+    if (e.dataTransfer.files.length!==1) return message(direct()?'請逐份拖曳，確認欄位後按「加入併查清單」。':'一次請選擇一份清單。');
     selectFile(e.dataTransfer.files[0]);
   });
   async function selectFile(file) {
-    if (!file) return;
+    if (!file || view!=='upload') return;
     $('file').value='';
     if (!/\.(xlsx|csv)$/i.test(file.name)) return message('請選擇 .xlsx 或 .csv 格式的清單。');
+    busy('正在本機讀取清單…');
     try{await openBook(await file.arrayBuffer(),file.name)}
-    catch{message('無法讀取檔案，請檢查檔案權限與格式。')}
+    catch{reset();message('無法讀取檔案，請檢查檔案權限與格式。')}
   }
   function busy(label,cancel=false) {
     panel('busy');
@@ -256,7 +374,6 @@
     show('cancel',cancel);
   }
   async function openBook(buffer,name) {
-    busy('正在本機讀取清單…');
     const csv=/\.csv$/i.test(name);
     try {
       book=csv ? await Sheets.loadCSV(buffer) : await Sheets.load(buffer);
@@ -294,6 +411,7 @@
   on('scope','change',preview);
   on('header','change',()=>configure(Math.min(sheet.rowCount,Math.max(1,Math.trunc(+$('header').value)))));
   function preview() {
+    message();
     const mapping=Object.fromEntries(Object.keys(headings).map(k=>[k,+$('map-'+k).value]));
     const cols=Object.values(mapping).filter(Boolean);
     const reason=!mapping.town || !mapping.section || !mapping.lot ? '請指定鄉鎮市、地段名及地號欄。' :
@@ -307,9 +425,11 @@
     show('trial',canSample);
     trialMode=canSample && $('scope').value==='sample';
     if(trialMode) records=Batch.sample(towns,records);
-    $('scopeNote').textContent=trialMode?'從 '+count(total)+' 列挑出 '+records.length+' 筆，優先涵蓋不同鄉鎮、地段和子號。匯出只含抽樣地號、原列及查詢結果。':'將處理全部 '+count(total)+' 列，查詢途中可暫停。';
+    $('scopeNote').textContent=trialMode?'從 '+count(total)+' 列挑出 '+records.length+' 筆，優先涵蓋不同鄉鎮、地段和子號。若要併查多檔，請改選整份清單。':'將處理全部 '+count(total)+' 列，查詢途中可暫停。';
     $('run').textContent=trialMode?'試查 '+records.length+' 筆':'開始批次查詢';
     $('run').disabled=records.length===0;
+    show('queueAdd',direct());
+    $('queueAdd').disabled=trialMode||!records.length;
     show('preview',records.length>0);
     const shown=trialMode?records:records.slice(0,5);
     $('recordCount').textContent=reason || (!records.length?(total?'沒有可試查的地號，請核對欄位。':'標題列下方沒有資料。'):trialMode?'抽樣共 '+records.length+' 筆，依原列順序顯示。':'共 '+count(records.length)+' 筆，預覽前 '+shown.length+' 筆。');
@@ -379,6 +499,23 @@
   click('back',goBack);
   click('resume',()=>runDirect(null));
 
+  // Resize the displayed image only. The answer always comes from the form.
+  let enlarged=true;
+  function sizeChallenge() {
+    const image=$('challenge');
+    if(enlarged && image.naturalWidth)image.width=2*image.naturalWidth;
+    else image.removeAttribute('width');
+    $('challengeSize').textContent=enlarged?'原始大小':'放大圖片';
+  }
+  on('challenge','load',sizeChallenge);
+  click('challengeSize',()=>{
+    enlarged=!enlarged;
+    sizeChallenge();
+    focusAnswer();
+  });
+  window.addEventListener('focus',()=>{
+    if(!$('verify').hidden && !$('guide').open && document.activeElement===document.body)focusAnswer();
+  });
   function askCode(data,signal) {
     signal.throwIfAborted();
     return new Promise((resolve,reject)=>{
@@ -388,6 +525,7 @@
         $('refresh').onclick=$('verify').onsubmit=null;
         $('answer').value='';
         $('challenge').removeAttribute('src');
+        $('challenge').removeAttribute('width');
         show('verify',false);
       };
       const abort=()=>{clear();reject(signal.reason)};
@@ -399,13 +537,16 @@
         event.preventDefault();
         const answer=$('answer').value.normalize('NFKC').trim();
         if(!/^[a-zA-Z0-9-]{1,6}$/.test(answer)){
-          $('verifyNote').textContent='請輸入圖中英數字或運算結果。';return;
+          $('verifyNote').textContent='請輸入圖中英數字或運算結果。';
+          focusAnswer();
+          return;
         }
+        totals.manual++;updateTotals();
         clear();resolve({answer});
       };
       show('verify');
       alerts.begin($('progress').value,$('progress').max);
-      if (!document.hidden && document.hasFocus()) $('answer').focus();
+      if (!document.hidden && document.hasFocus() && !$('guide').open) focusAnswer();
     });
   }
   async function lookup(spec,signal) {
@@ -423,7 +564,13 @@
         if(cloud && res.status!==429) continuation=data.continuation;
         if(!res.ok) throw new Error(data.error||'無法連線到縣府。');
       }
-      if(!data.image) return data;
+      if(!data.image) {
+        if(Array.isArray(data.entries)){totals.groups++;updateTotals()}
+        return data;
+      }
+      if(totals.groups && !response.answer && !response.refresh){
+        totals.again++;updateTotals();
+      }
       response=await askCode(data,signal);
     }
   }
@@ -435,8 +582,13 @@
       return message('請重新連線，或選擇「改回雲端連線」。');
     }
     const signal=(task=new AbortController()).signal;
-    if(rows) results=Batch.prepare(towns,rows,period());
+    if(rows){
+      totals={groups:0,manual:0,again:0};
+      results=Batch.prepare(towns,rows,period());
+    }
     busy('正在連線至屏東縣政府…',true);
+    updateTotals();
+    show('liveTotals',mode==='batch');
     let reason='';
     try {
       await Batch.run(results,period(),{signal,lookup:spec=>lookup(spec,signal),progress:(done,n)=>{
@@ -516,7 +668,7 @@
     const start=page*50,list=all.slice(start,start+50);
     const labels=direct()||annualOnly?['列','鄉鎮市及地段','地號',annualOnly?'年度檔':'縣府基期','查詢日期','公告土地現值','狀態']:['列','鄉鎮市及地段','手查地號','地政司 API','縣府 '+year+' 年檔','核對現值','狀態'];
     const body=table('matches',labels,list.map(r=>[
-      mode==='batch'?r.row:'–',detail((r.townName||r.town)+' '+(r.sectionName||[r.section,r.sub].filter(Boolean).join(' ')),r.code),
+      mode==='batch'?r.row:'–',detail((r.fileIndex==null?'':'檔 '+(r.fileIndex+1)+' · 列 '+r.row+'　')+(r.townName||r.town)+' '+(r.sectionName||[r.section,r.sub].filter(Boolean).join(' ')),r.code),
       detail(r.lotId?Land.displayLot(r.lotId):r.lot,r.lotId && !r.child && Land.displayLot(r.lotId)!==r.lot?'原始 '+r.lot:''),
       ...(direct()||annualOnly?[annualOnly?r.year+' 年':r.year,r.date||'—']:[price(r.moi),price(r.county)]),price(r.value),r.status
     ]));
@@ -558,6 +710,7 @@
   click('prev',()=>{page--;render()});
   click('next',()=>{page++;render()});
   click('export',async()=>{
+    if(queue.length)return queueExport();
     const suffix=direct()?'_縣府現值_'+periodTitle()+'_'+day():annualOnly?'_公告檔_'+year+'年':'_現值核對_'+year+'年', data=results, isBatch=mode==='batch';
     let exported=data;
     let source=book,target=sheet,line=header,filename=isBatch?$('filename').textContent.replace(/\.(xlsx|csv)$/i,''):'單筆土地';

@@ -1,5 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+const {validSpec}=require('../src/county.js');
 require('../src/land.js');
 require('../src/batch.js');
 
@@ -40,7 +41,7 @@ test('county query retains input order, separates periods and deduplicates padde
     return {date,entries:[entry(),entry('08790000',640,'115年01月'),entry('08790001',99),entry('08800000',720)]};
   }});
   assert.deepEqual(calls,[{key:'111367',first:'08790000',last:'08800000',period:'current'}]);
-  assert.deepEqual(progress,[[0,2],[1,2],[2,2]]);
+  assert.deepEqual(progress,[[0,2],[1,2,[rows[1],rows[2]]],[2,2,[rows[0]]]]);
   assert.deepEqual(rows.map(r=>r.value),[720,650,650,null]);
   assert.deepEqual(rows.map(r=>r.date),[date,date,date,'']);
   assert.ok(rows.every(r=>r.done && r.status && r.moi===null && r.county===null));
@@ -64,6 +65,58 @@ test('range limits apply to main lots and children, without spanning gaps, mothe
     ['111367','00110000','00110000']
   ]);
   assert.ok(rows.every(r=>r.status==='請核對段名' && r.value===null));
+});
+
+test('a range can start at child 0000 but may not straddle parents, gaps or the six-lot limit',async()=>{
+  const rows=make(['10-1','10-0','10-7','10-3','10-4','10-2','10-5','10-6','10-9',
+    '11-9999','12','12-1','13','14','14-1','14-2','15']);
+  const calls=[];
+  await Batch.run(rows,'current',{lookup:async spec=>{
+    assert.ok(validSpec(spec));
+    calls.push([spec.first,spec.last]);
+    return {date,issue:'待核對'};
+  }});
+  assert.deepEqual(calls,[
+    ['00100000','00100005'],['00100006','00100007'],['00100009','00100009'],
+    ['00119999','00119999'],['00120000','00120001'],
+    ['00130000','00140000'],['00140001','00140002'],['00150000','00150000']
+  ]);
+});
+
+test('each completed lot reports its own copies across files, with no cross-section or extra values',async()=>{
+  const rows=Batch.prepare(towns,[
+    {fileIndex:0,row:2,town:'高樹',section:'泰興',lot:'879-1'},
+    {fileIndex:0,row:3,town:'高樹',section:'泰山',lot:'879-1'},
+    {fileIndex:1,row:2,town:'高樹',section:'泰興',lot:'08790001'},
+    {fileIndex:1,row:3,town:'高樹',section:'泰興',lot:'879'},
+    {fileIndex:1,row:4,town:'高樹',section:'泰興',lot:'879-2'},
+    {fileIndex:1,row:5,town:'高樹',section:'泰興',lot:'不明'}
+  ],'current');
+  const calls=[],progress=[];
+  await Batch.run(rows,'current',{
+    progress(done,total,copies){
+      if (copies) assert.ok(copies.every(r=>r.done && r.date===date));
+      progress.push([done,total,copies?.map(r=>[r.fileIndex,r.row,r.value])]);
+    },
+    lookup:async spec=>{
+      assert.ok(validSpec(spec));
+      calls.push([spec.key,spec.first,spec.last]);
+      if(spec.key==='111326')return {date,entries:[entry('08790001',750,'當期','泰山段')]};
+      if(spec.first===spec.last)return {date,entries:[]};
+      // Missing child 2 is checked separately. Unrequested child 3 is ignored.
+      return {date,entries:[entry('08790003',900),entry('08790001',640),entry()]};
+    }
+  });
+  assert.deepEqual(calls,[
+    ['111326','08790001','08790001'],
+    ['111367','08790000','08790002'],
+    ['111367','08790002','08790002']
+  ]);
+  assert.deepEqual(progress,[
+    [0,4,undefined],[1,4,[[0,3,750]]],[2,4,[[1,3,650]]],
+    [3,4,[[0,2,640],[1,2,640]]],[4,4,[[1,4,null]]]
+  ]);
+  assert.deepEqual(rows.map(r=>r.value),[640,750,640,650,null,null]);
 });
 
 test('historical value needs exact period, full section, lot and an unambiguous positive amount',async()=>{
@@ -104,7 +157,7 @@ test('missing range entries are retried individually once, preserving all comple
     return {date,entries:[]};
   }});
   assert.deepEqual(calls,[['08790000','08810000'],['08800000','08800000'],['08800000','08800000']]);
-  assert.deepEqual(progress,[[2,3],[3,3]]);
+  assert.deepEqual(progress,[[2,3],[3,3,[rows[1]]]]);
   assert.equal(rows[1].value,null);
   assert.match(rows[1].status,/未列/);
 });
