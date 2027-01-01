@@ -34,7 +34,7 @@
   <div class="hero">
     <div><div class="place"><svg class="icon"><use href="#i-pin"/></svg>屏東縣</div>
       <h1>公告土地現值查詢</h1>
-      <p id="intro">查詢地政司開放資料，逐筆比對屏東縣年度公告檔。</p>
+      <p id="intro">依鄉鎮市、地段及地號查詢公告土地現值。</p>
     </div>
     <div class="landscape" aria-hidden="true">{{landscape}}</div>
   </div>
@@ -48,7 +48,7 @@
           <option value="file114">114 年縣府檔（免驗證）</option>
           <option value="add">＋ 載入其他年度 CSV</option>
         </optgroup>
-        <optgroup label="地政司 API 與縣府年檔比對" id="annual"><option value="115">比對 115 年檔（2026）</option><option value="114">比對 114 年檔（2025）</option></optgroup>
+        <optgroup label="輔助比對（地政司 API 與縣府年檔）" id="annual"><option value="115">比對 115 年檔（2026）</option><option value="114">比對 114 年檔（2025）</option></optgroup>
       </select></label>
     </div>
     <div class="workspace">
@@ -68,7 +68,7 @@
           <button class="primary" id="pick"><svg class="icon"><use href="#i-folder"/></svg>選擇清單檔案</button>
           <input type="file" id="file" accept=".xlsx,.csv" hidden>
         </div>
-        <div class="under"><span><svg class="icon"><use href="#i-lock"/></svg><span id="privacy">檔案留在本機，只傳送縣市與段代碼</span></span>
+        <div class="under"><span><svg class="icon"><use href="#i-lock"/></svg><span id="privacy">原檔留在瀏覽器</span></span>
           <button class="link" id="demo">直接試用範例 <span aria-hidden="true">→</span></button></div>
       </div>
       <div id="mapping" hidden>
@@ -128,7 +128,7 @@
     <div class="tablewrap" id="examples"></div>
     <p>地號 879 會轉為 0879-0000。Excel 地號欄請設為「文字」，避免轉成日期。地段若有小段，請填完整名稱或另列小段。</p>
   </section>
-  <footer><span id="sourceNote">地政司 API 未標示年度，僅在兩方金額相同時填入現值。</span><button class="link" id="sources">資料來源與限制</button></footer>
+  <footer><span id="sourceNote">查詢前請確認來源與基期。</span><button class="link" id="sources">資料來源與限制</button></footer>
 </main>
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="split"><h2 id="guideHeading">使用說明與資料來源</h2><button class="close" aria-label="關閉">×</button></div>
@@ -139,6 +139,7 @@
   <li>縣府直查超過 20 列時，預設抽樣試查，取有效且不重複的地號，先保留前 6 筆，再優先納入不同鄉鎮、子號和地段。試查只會匯出選中的土地及原列號。</li>
   <li>選「整份清單」查詢，其他欄位與工作表會隨清單匯出，結果新增在右側。複雜圖表、樞紐分析表等可能無法完整保留，請保留原檔。</li></ol>
   <h3>縣府直查</h3>
+  <p>網站預設使用內政部地政司連結的縣府查詢頁。查不到或查詢中斷時，現值會留白。只有選擇「比對年檔」時才會使用地政司開放 API。</p>
   <p>依鄉鎮、段碼、地號和基期查詢<a href="https://www2.land.pthg.gov.tw/query/valueprice.jsp?menu=true&amp;type=P" target="_blank" rel="noopener">屏東縣政府查詢頁</a>。原檔與備註留在瀏覽器，網頁版的查詢欄位及驗證資料經 Vercel 傳送到縣府，本機版直接連到縣府。縣府要求驗證時，請看圖填寫，通過後會在有效期間內自動繼續。同段連號會合併查詢，重複地號會逐列填入。</p>
   <p>只讀取「公告土地現值」，單位為元／平方公尺。縣府回傳「當期」時照原樣顯示，另列查詢日期。指定歷年只採用該年 1 月的明確結果。資料供參考，如有疑義請向所轄地政事務所確認。</p>
   <p>遇到限流、連線中斷或驗證尚未完成，可暫停後匯出部分結果，並在原分頁續查。關閉、重新整理或更換清單與基期會失去進度。</p>

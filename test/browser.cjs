@@ -23,10 +23,18 @@ fs.mkdirSync(dir,{recursive:true});
     });
     const img=async name=>p.screenshot({fullPage:true,path:path.join(dir,name+'.png')});
     await p.goto(pathToFileURL(path.resolve('屏東縣公告土地現值查詢.html')).href);
+    assert.equal(await p.inputValue('#year'),'file115');
     await img('desktop');
     await p.setViewportSize({width:390,height:844});await img('phone');
     assert.equal(await p.evaluate(()=>document.body.scrollWidth),390);
     await p.setViewportSize({width:1360,height:940});
+    await p.click('#demo');
+    await p.click('#run');
+    await p.waitForSelector('#result');
+    assert.match(await p.locator('#warning').innerText(),/115 年屏東縣政府公告檔/);
+    assert.deepEqual(urls,[]);
+    await p.click('#restart');
+    await p.selectOption('#year','115');
     const grab = async selector=>{
       const wait=p.waitForEvent('download');
       await p.click(selector);

@@ -21,7 +21,7 @@
   const direct=()=>typeof year==='string';
   const period=()=>year==='current'?'current':year.slice(2);
   const periodTitle=()=>year==='current'?'當期':period()+'年';
-  let view,mode='batch',year=115,book,sheet,header,records=[],results=[],page=0,task;
+  let view,mode='batch',year,book,sheet,header,records=[],results=[],page=0,task;
   let trialMode=false;
   if(connected) {
     const group=document.createElement('optgroup');
@@ -33,7 +33,6 @@
       history.append(new Option('縣府直查 · '+i+' 年','pt'+i));
     $('year').prepend(group);
     $('snapshots').after(history);
-    year='current';
     sample.splice(1,3,['屏東縣','高樹鄉','泰興段','879','只有母號'],
       ['屏東縣','高樹鄉','泰興段','0880-0000','含前導零'],
       ['屏東縣','屏東市','大埔段一小段','141-1','母號與子號']);
@@ -73,7 +72,7 @@
     $('year').value=String(next);
     const otherYear = !direct() && +day().slice(0,4) !== year+1911;
     const custom = customYears.has(year);
-    $('intro').textContent=direct()?'直接查詢屏東縣政府的公告土地現值，支援當期與歷年。':'查詢地政司開放資料，逐筆比對屏東縣年度公告檔。';
+    $('intro').textContent=direct()?'使用內政部地政司連結的屏東縣政府查詢頁，支援當期與歷年。':'輔助比對地政司開放資料與屏東縣年度公告檔。';
     $('privacy').textContent=direct()?(cloud?'原檔留在瀏覽器，查詢欄位及驗證資料經 Vercel 傳至縣府':'清單留在本機，只送出鄉鎮、段碼、地號、基期及驗證資料'):'檔案留在本機，只傳送縣市與段代碼';
     $('sourceNote').textContent=direct()?'縣府要求驗證時，請依畫面輸入。可暫停後在原分頁續查。':'地政司 API 未標示年度，僅在兩方金額相同時填入現值。';
     show('yearNote',!connected || otherYear || custom);
@@ -83,10 +82,11 @@
     if(annualOnly){
       $('intro').textContent='在瀏覽器內查詢 '+year+' 年公告土地現值，免輸入驗證碼。';
       $('privacy').textContent='清單與地號都留在瀏覽器，不會上傳';
-      $('sourceNote').textContent='本次只使用選定的年度檔。如需縣府最新資料，請選擇當期直查。';
+      $('sourceNote').textContent='本次只使用選定的年度檔，未連線查詢縣府。';
       $('yearNote').textContent=(custom?'自行載入的 '+customYears.get(year).file+'，請核對來源與年度。':'')+
-        (otherYear?'目前使用民國 '+year+' 年公告檔。需要最新金額時請改選縣府當期直查。':'');
-      show('yearNote',otherYear || custom);
+        (otherYear?'目前使用民國 '+year+' 年公告檔。':'')+
+        (!connected?'要查當期資料，請使用網站或「啟動屏東縣查詢.cmd」。':otherYear?'需要最新金額時請改選縣府當期直查。':'');
+      show('yearNote',!connected || otherYear || custom);
     }
     previewLot();
     if (view==='result') panel(mode==='batch'?'mapping':'single');
@@ -487,5 +487,6 @@
     } catch{message('無法匯出結果，請確認工作表有足夠空白欄位，或將清單另存為一般 .xlsx 再試。')}
     finally{$('export').disabled=false}
   });
-  reset();changeYear(year);
+  // The Ministry's open API is opt-in, including in a standalone HTML file.
+  reset();changeYear(connected?'current':'file115');
 })();
